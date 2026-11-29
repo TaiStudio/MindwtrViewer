@@ -107,6 +107,7 @@ export default function Viewer({ initialData }: { initialData: DataSet }) {
     }
     root.dataset.mode = theme.mode === "dark" ? "dark" : "light";
     root.lang = locale.code;
+    root.dir = locale.dir ?? "ltr";
   }, [theme, locale]);
 
   const allTasks: Task[] = useMemo(() => data?.tasks ?? [], [data]);

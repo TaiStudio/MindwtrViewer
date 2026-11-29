@@ -160,6 +160,7 @@ export default de;
 ```
 
 - Les clés manquantes **tombent automatiquement sur l'anglais** : un fichier peut commencer avec 3 chaînes.
+- `dir: "rtl"` bascule toute l'interface en droite-à-gauche (arabe, hébreu, persan) ; valeur par défaut : `"ltr"`.
 - La liste des clés est dans `lib/i18n/dictionary.ts`. Pour une nouvelle chaîne d'interface : ajoutez la clé là, puis sa traduction dans chaque fichier de langue.
 - `lib/i18n/{index,locale,dictionary}.ts` sont réservés à l'infrastructure et ignorés par la découverte.
 
@@ -198,6 +199,30 @@ export default neon;
 | --- | --- |
 | `fr.ts` | Français (**défaut**) |
 | `en.ts` | English (repli de toutes les autres langues) |
+| `ar.ts` | العربية (RTL) |
+| `cs.ts` | Čeština |
+| `de.ts` | Deutsch |
+| `el.ts` | Ελληνικά |
+| `es.ts` | Español |
+| `fa.ts` | فارسی (RTL) |
+| `he.ts` | עברית (RTL) |
+| `hi.ts` | हिन्दी |
+| `hu.ts` | Magyar |
+| `id.ts` | Bahasa Indonesia |
+| `it.ts` | Italiano |
+| `ja.ts` | 日本語 |
+| `ko.ts` | 한국어 |
+| `nl.ts` | Nederlands |
+| `pl.ts` | Polski |
+| `pt.ts` | Português |
+| `ro.ts` | Română |
+| `ru.ts` | Русский |
+| `sv.ts` | Svenska |
+| `th.ts` | ไทย |
+| `tr.ts` | Türkçe |
+| `uk.ts` | Українська |
+| `vi.ts` | Tiếng Việt |
+| `zh.ts` | 中文 |
 
 ## Structure
 

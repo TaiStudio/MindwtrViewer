@@ -162,6 +162,7 @@ export default de;
 ```
 
 - Missing keys **fall back to English automatically**: a file can start with 3 strings.
+- `dir: "rtl"` switches the whole interface to right-to-left (Arabic, Hebrew, Persian); it defaults to `"ltr"`.
 - The list of keys is in `lib/i18n/dictionary.ts`. For a new UI string: add the key there, then its translation in each language file.
 - `lib/i18n/{index,locale,dictionary}.ts` are infrastructure and ignored by discovery.
 
@@ -200,6 +201,30 @@ export default neon;
 | --- | --- |
 | `fr.ts` | French (**default**) |
 | `en.ts` | English (fallback for all other languages) |
+| `ar.ts` | Arabic (RTL) |
+| `cs.ts` | Czech |
+| `de.ts` | German |
+| `el.ts` | Greek |
+| `es.ts` | Spanish |
+| `fa.ts` | Persian (RTL) |
+| `he.ts` | Hebrew (RTL) |
+| `hi.ts` | Hindi |
+| `hu.ts` | Hungarian |
+| `id.ts` | Indonesian |
+| `it.ts` | Italian |
+| `ja.ts` | Japanese |
+| `ko.ts` | Korean |
+| `nl.ts` | Dutch |
+| `pl.ts` | Polish |
+| `pt.ts` | Portuguese |
+| `ro.ts` | Romanian |
+| `ru.ts` | Russian |
+| `sv.ts` | Swedish |
+| `th.ts` | Thai |
+| `tr.ts` | Turkish |
+| `uk.ts` | Ukrainian |
+| `vi.ts` | Vietnamese |
+| `zh.ts` | Chinese |
 
 ## Structure
 

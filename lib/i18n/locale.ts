@@ -26,6 +26,8 @@ export interface Locale {
   intl?: string;
   /** First day of the week: 0 = Sunday, 1 = Monday. Defaults to 1. */
   weekStart?: 0 | 1;
+  /** Writing direction. Set `"rtl"` for Arabic, Hebrew, Persian… Defaults to `"ltr"`. */
+  dir?: "ltr" | "rtl";
   /**
    * Translations. Partial on purpose: any missing key falls back to the
    * fallback locale (English).

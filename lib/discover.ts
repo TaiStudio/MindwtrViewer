@@ -123,6 +123,7 @@ function toLocale(raw: unknown, fallbackCode: string): Locale | null {
     name: typeof raw.name === "string" && raw.name ? raw.name : code,
     intl: typeof raw.intl === "string" && raw.intl ? raw.intl : undefined,
     weekStart: raw.weekStart === 0 ? 0 : 1,
+    dir: raw.dir === "rtl" ? "rtl" : undefined,
     dict,
   };
 }
