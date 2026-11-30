@@ -13,6 +13,17 @@ export const DEFAULT_CONFIG: AppConfig = {
   theme: "moderne",
   refreshIntervalMs: 4000,
   calendar: { dateField: "updatedAt" },
+  seo: {
+    /** `null` → use `siteName` as the page title. */
+    title: null,
+    description: "Calendar, board and roadmap views for data/tasks.json",
+    /** `null` → no `<meta name="keywords">`. */
+    keywords: null,
+    /** `null` → no `metadataBase` / canonical / `og:url`. */
+    url: null,
+    image: null,
+    noindex: false,
+  },
   references: {
     /** `null` → use the translated `tabReferences` label from the language files. */
     label: null,
@@ -49,6 +60,55 @@ function label(
   if (typeof v === "string" && v) return v;
   if (v && typeof v === "object" && !Array.isArray(v)) return v as Record<string, string>;
   return null;
+}
+
+/** `null` → absent; string → plain text; object → per-locale map; else default. */
+function text<T extends string | Record<string, string> | null>(
+  v: unknown,
+  fallback: T,
+): T | string | Record<string, string> | null {
+  if (typeof v === "string") return v;
+  if (v && typeof v === "object" && !Array.isArray(v)) return v as Record<string, string>;
+  if (v === null) return null;
+  return fallback;
+}
+
+/** Same as {@link text}, but an explicit `null` also falls back to `fallback`. */
+function textOrFallback(
+  v: unknown,
+  fallback: string | Record<string, string>,
+): string | Record<string, string> {
+  const out = text(v, fallback);
+  return out ?? fallback;
+}
+
+/** Array of non-empty strings → kept as-is; anything else → fallback. */
+function stringList(v: unknown, fallback: string[] | null): string[] | null {
+  if (!Array.isArray(v)) return fallback;
+  const out = v.filter((s): s is string => typeof s === "string" && s.trim() !== "");
+  return out.length ? out : fallback;
+}
+
+/** Non-empty string → trimmed; `null`/absent → fallback; other → fallback. */
+function nullableText(v: unknown, fallback: string | null): string | null {
+  if (typeof v === "string") {
+    const trimmed = v.trim();
+    return trimmed || fallback;
+  }
+  return v === null ? null : fallback;
+}
+
+function seoConfig(raw: unknown): AppConfig["seo"] {
+  const s = pick(raw);
+  const def = DEFAULT_CONFIG.seo;
+  return {
+    title: text(s.title, def.title),
+    description: textOrFallback(s.description, def.description ?? ""),
+    keywords: stringList(s.keywords, def.keywords),
+    url: nullableText(s.url, def.url),
+    image: nullableText(s.image, def.image),
+    noindex: bool(s.noindex, def.noindex),
+  };
 }
 
 function groupConfig(raw: unknown): AppConfig["references"]["groups"] {
@@ -95,6 +155,7 @@ export function mergeConfig(raw: unknown): AppConfig {
         ? Math.min(refreshRaw, 60_000)
         : DEFAULT_CONFIG.refreshIntervalMs,
     calendar: { dateField },
+    seo: seoConfig(cfg.seo),
     references: {
       label: tabLabel,
       hideEmpty: bool(references.hideEmpty, DEFAULT_CONFIG.references.hideEmpty),

@@ -51,6 +51,15 @@ const config: UserConfig = {
   refreshIntervalMs: 4000,               // fréquence de rechargement (500–60000)
   calendar: { dateField: "updatedAt" },  // "createdAt" | "updatedAt"
 
+  seo: {                                 // balises <head> (voir ci-dessous)
+    title: null,                         //   <title> — null → siteName
+    description: "…",                    //   <meta name="description">
+    keywords: null,                      //   <meta name="keywords"> — ex. ["mindwtr", "viewer"]
+    url: null,                           //   canonical + og:url, ex. "https://example.com"
+    image: null,                         //   image Open Graph / Twitter
+    noindex: false,                      //   true → <meta name="robots" content="noindex, nofollow">
+  },
+
   references: {                          // onglet Références (voir ci-dessous)
     label: null,                         //   nom de l'onglet
     hideEmpty: true,                     //   masquer groupes vides + entrées à 0 tâche
@@ -76,6 +85,7 @@ export default config;
 - **Les langues et les thèmes ne se déclarent plus ici** : ils sont découverts dans les dossiers dédiés (voir ci-dessous). Ce fichier ne fait que choisir les défauts.
 - La langue et le thème choisis dans l'interface sont mémorisés dans le navigateur (`localStorage`) et priment sur `config.ts`.
 - `label` accepte une **chaîne fixe** (`"…"`) ou une **carte par langue** (`{ fr: "…", en: "…" }`) ; `null` garde le libellé traduit des fichiers de langue.
+- **SEO** (bloc `seo`) : `title`/`description` acceptent la même forme chaîne-ou-carte (résolue avec `language`) ; `url` renseigne `metadataBase`, l'URL canonique et `og:url` ; `image` alimente Open Graph et Twitter ; `noindex: true` ajoute `<meta name="robots" content="noindex, nofollow">`. Les champs omis gardent les défauts, et chaque balise est relue à chaque requête — sans rebuild.
 
 ### Exemple : renommer + masquer
 

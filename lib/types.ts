@@ -183,6 +183,30 @@ export interface ThemeInput {
   colors: Partial<ThemeColors>;
 }
 
+/**
+ * `seo` block of data/config.ts — the `<head>` tags produced by
+ * `generateMetadata` in `app/layout.tsx`. Values may be a plain string or a
+ * map keyed by locale code, like `siteName`; the locale used server-side is
+ * `language`.
+ */
+export interface SeoConfig {
+  /** `<title>`. `null` → falls back to `siteName`. */
+  title: string | Record<string, string> | null;
+  /** `<meta name="description">`. `null` → the default description. */
+  description: string | Record<string, string> | null;
+  /** `<meta name="keywords">`. `null` → no keywords tag. */
+  keywords: string[] | null;
+  /**
+   * Absolute site URL (e.g. `https://example.com`). Sets `metadataBase`,
+   * the canonical URL and `og:url`. `null` → none.
+   */
+  url: string | null;
+  /** Image for Open Graph / Twitter cards (absolute, or relative to `url`). */
+  image: string | null;
+  /** `true` → `<meta name="robots" content="noindex, nofollow">`. */
+  noindex: boolean;
+}
+
 export interface AppConfig {
   siteName: string | Record<string, string>;
   /** Default locale code — must match a file in `lib/i18n/`. */
@@ -192,6 +216,8 @@ export interface AppConfig {
   /** Polling interval (ms) used to re-read data/tasks.json & data/config.ts */
   refreshIntervalMs: number;
   calendar: { dateField: "createdAt" | "updatedAt" };
+  /** `<head>` SEO tags — see {@link SeoConfig}. */
+  seo: SeoConfig;
   /** Presentation of the "Références" tab — see `ReferencesConfig`. */
   references: ReferencesConfig;
   /** Hide tasks carrying `deletedAt` (default: show them, as before). */

@@ -67,6 +67,20 @@ async function readUserConfig(): Promise<{ value: unknown; mtime: string | null 
 }
 
 /**
+ * Reads only `data/config.ts` (merged over the defaults) — used by
+ * `generateMetadata` in `app/layout.tsx` for the SEO tags. Same
+ * never-cached semantics as {@link loadDataSet}.
+ */
+export async function loadConfig(): Promise<AppConfig> {
+  try {
+    const cfg = await readUserConfig();
+    return mergeConfig(cfg.value);
+  } catch {
+    return mergeConfig(null);
+  }
+}
+
+/**
  * Reads data/tasks.json and data/config.ts from disk and discovers the
  * languages/themes — never cached, so any external edit is picked up on the
  * next refresh.

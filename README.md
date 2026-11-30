@@ -53,6 +53,15 @@ const config: UserConfig = {
   refreshIntervalMs: 4000,               // reload frequency (500–60000)
   calendar: { dateField: "updatedAt" },  // "createdAt" | "updatedAt"
 
+  seo: {                                 // <head> tags (see below)
+    title: null,                         //   <title> — null → siteName
+    description: "…",                    //   <meta name="description">
+    keywords: null,                      //   <meta name="keywords"> — e.g. ["mindwtr", "viewer"]
+    url: null,                           //   canonical + og:url, e.g. "https://example.com"
+    image: null,                         //   Open Graph / Twitter image
+    noindex: false,                      //   true → <meta name="robots" content="noindex, nofollow">
+  },
+
   references: {                          // References tab (see below)
     label: null,                         //   tab name
     hideEmpty: true,                     //   hide empty groups + entries with 0 tasks
@@ -78,6 +87,7 @@ export default config;
 - **Languages and themes are no longer declared here**: they are discovered in their dedicated folders (see below). This file only picks the defaults.
 - The language and theme chosen in the UI are remembered in the browser (`localStorage`) and override `config.ts`.
 - `label` accepts a **fixed string** (`"…"`) or a **per-language map** (`{ fr: "…", en: "…" }`); `null` keeps the translated label from the language files.
+- **SEO** (`seo` block): `title`/`description` accept the same string-or-map form (resolved with `language`); `url` sets `metadataBase`, the canonical URL and `og:url`; `image` feeds Open Graph and Twitter cards; `noindex: true` adds `<meta name="robots" content="noindex, nofollow">`. Omitted fields keep the defaults, and every tag is re-read on each request — no rebuild.
 
 ### Example: rename + hide
 
