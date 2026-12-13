@@ -2,8 +2,79 @@
 
 import type { ResolvedLocale } from "./i18n/locale";
 
-/** Locale code (`"fr"`, `"en"`, `"de"`, …) — one per file in `lib/i18n/`. */
-export type Lang = string;
+// `LanguageId` / `ThemeId` are the literal unions behind `language` and
+// `theme` in `data/config.ts`: one entry per file of the folder, named
+// without its extension. Add a line when you drop a new file in
+// `lib/i18n/` or `lib/themes/`.
+
+/** Locale codes — one per file in `lib/i18n/`, without extension (`fr`, `en`, `de`, …). */
+export type LanguageId =
+  | "ar"
+  | "cs"
+  | "de"
+  | "el"
+  | "en"
+  | "es"
+  | "fa"
+  | "fr"
+  | "he"
+  | "hu"
+  | "it"
+  | "ja"
+  | "nl"
+  | "pl"
+  | "pt"
+  | "ro"
+  | "ru"
+  | "sv"
+  | "th"
+  | "tr"
+  | "uk"
+  | "zh";
+
+/** Theme ids — one per file in `lib/themes/`, without extension (`moderne`, `minuit`, …). */
+export type ThemeId =
+  | "abysse-teal"
+  | "acier-bleu"
+  | "ambre"
+  | "ambre-solaire"
+  | "aurore"
+  | "automne"
+  | "azur"
+  | "cafe-mocha"
+  | "cosmos"
+  | "cyberpunk"
+  | "editorial-light"
+  | "electro-violet"
+  | "encre-porcelaine"
+  | "foret-alpine"
+  | "hiver-glace"
+  | "laiton-vieux"
+  | "lavande"
+  | "matrix-green"
+  | "menthe"
+  | "minuit"
+  | "moderne"
+  | "monochrome-dark"
+  | "monokai"
+  | "neon-purple"
+  | "nordique"
+  | "obsidian"
+  | "papier"
+  | "parchemin"
+  | "safran"
+  | "smaragde"
+  | "sunset-coral"
+  | "terracotta"
+  | "vin-rouge"
+  | "violette"
+  | "zen-jardin";
+
+/**
+ * Locale code (`"fr"`, `"en"`, `"de"`, …) — one per file in `lib/i18n/`.
+ * `language` in `data/config.ts` autocompletes against it.
+ */
+export type Lang = LanguageId;
 
 /** Raw checklist item as stored in tasks.json */
 export interface RawChecklistItem {
@@ -212,7 +283,7 @@ export interface AppConfig {
   /** Default locale code — must match a file in `lib/i18n/`. */
   language: Lang;
   /** Default theme id — must match a file in `lib/themes/`. */
-  theme: string;
+  theme: ThemeId;
   /** Polling interval (ms) used to re-read data/tasks.json & data/config.ts */
   refreshIntervalMs: number;
   calendar: { dateField: "createdAt" | "updatedAt" };

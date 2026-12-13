@@ -5,6 +5,8 @@ import type { UserConfig } from "@lib/types";
  *
  * Every field is optional: anything omitted falls back to `DEFAULT_CONFIG`
  * (`lib/defaults.ts`). `?` completion in your editor shows what's available.
+ * `language` and `theme` complete against the files in `lib/i18n/` and
+ * `lib/themes/` — the `LanguageId` / `ThemeId` unions in `lib/types.ts`.
  */
 const config: UserConfig = {
   siteName: "Mindwtr Viewer",

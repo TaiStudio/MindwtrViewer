@@ -83,6 +83,7 @@ export default config;
 - Un fichier **vide ou partiel** fonctionne : les valeurs manquantes prennent les défauts internes (`lib/defaults.ts`) — `const config: UserConfig = {}; export default config;` suffit.
 - La sauvegarde suffit : le fichier est relu **à chaque requête** (import natif avec `?v=mtime`, pas de cache), sans redémarrer ni recompiler.
 - **Les langues et les thèmes ne se déclarent plus ici** : ils sont découverts dans les dossiers dédiés (voir ci-dessous). Ce fichier ne fait que choisir les défauts.
+- **Leurs valeurs s'autocomplètent d'après ces dossiers** : `language` et `theme` sont des unions littérales (`LanguageId`, `ThemeId`) listées dans `lib/types.ts` — une entrée par fichier, nom sans extension, pour qu'un code ou un id inconnu soit souligné avant la sauvegarde. Ajoutez-y le nom quand vous ajoutez un fichier.
 - La langue et le thème choisis dans l'interface sont mémorisés dans le navigateur (`localStorage`) et priment sur `config.ts`.
 - `label` accepte une **chaîne fixe** (`"…"`) ou une **carte par langue** (`{ fr: "…", en: "…" }`) ; `null` garde le libellé traduit des fichiers de langue.
 - **SEO** (bloc `seo`) : `title`/`description` acceptent la même forme chaîne-ou-carte (résolue avec `language`) ; `url` renseigne `metadataBase`, l'URL canonique et `og:url` ; `image` alimente Open Graph et Twitter ; `noindex: true` ajoute `<meta name="robots" content="noindex, nofollow">`. Les champs omis gardent les défauts, et chaque balise est relue à chaque requête — sans rebuild.
@@ -172,6 +173,7 @@ export default de;
 - Les clés manquantes **tombent automatiquement sur l'anglais** : un fichier peut commencer avec 3 chaînes.
 - `dir: "rtl"` bascule toute l'interface en droite-à-gauche (arabe, hébreu, persan) ; valeur par défaut : `"ltr"`.
 - La liste des clés est dans `lib/i18n/dictionary.ts`. Pour une nouvelle chaîne d'interface : ajoutez la clé là, puis sa traduction dans chaque fichier de langue.
+- Ajoutez le nouveau `code` à `LanguageId` dans `lib/types.ts` (sans `.ts`) — il complète alors le champ `language` de `data/config.ts`.
 - `lib/i18n/{index,locale,dictionary}.ts` sont réservés à l'infrastructure et ignorés par la découverte.
 
 ## Ajouter un thème — `lib/themes/*.ts`
@@ -193,6 +195,7 @@ export default neon;
 
 - Seul `colors` est requis. L'`id` vaut le nom du fichier, `mode` vaut `"light"` par défaut.
 - Les couleurs non fournies sont complétées par une palette de repli : un fichier de 2 lignes suffit.
+- Comme pour une nouvelle langue : ajoutez le nom du fichier (sans `.ts`) à `ThemeId` dans `lib/types.ts`, il complète `theme`.
 - Les jetons disponibles : `bg`, `surface`, `surface2`, `border`, `text`, `textMuted`, `accent`, `accentText`, `accentSoft`, `success`, `warning`, `danger`, `info`, `shadow` → variables CSS `--c-bg`, `--c-text-muted`, …
 
 ### Thèmes livrés
@@ -262,7 +265,7 @@ lib/
   references.ts       # extraction de areas/people/projects/sections/contextes
   defaults.ts         # config par défaut + fusion avec data/config.ts
   prefs.ts            # langue / thème / vue / contexte mémorisés (localStorage)
-  types.ts            # types partagés (ThemeInput, DataSet, ReferenceData, …)
+  types.ts            # types partagés (ThemeInput, DataSet, …) + unions LanguageId / ThemeId
   i18n/
     dictionary.ts     # toutes les clés de texte de l'interface
     locale.ts         # types Locale / ResolvedLocale

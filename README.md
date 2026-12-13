@@ -85,6 +85,7 @@ export default config;
 - An **empty or partial** file works: missing values fall back to the internal defaults (`lib/defaults.ts`) — `const config: UserConfig = {}; export default config;` is enough.
 - Saving is enough: the file is re-read **on every request** (native import with `?v=mtime`, no cache), with no restart and no recompile.
 - **Languages and themes are no longer declared here**: they are discovered in their dedicated folders (see below). This file only picks the defaults.
+- **Their values complete against those folders**: `language` and `theme` are literal unions (`LanguageId`, `ThemeId`) listed in `lib/types.ts` — one entry per file, named without extension, so an unknown code or id is underlined before you save. Add the name there when you add a file.
 - The language and theme chosen in the UI are remembered in the browser (`localStorage`) and override `config.ts`.
 - `label` accepts a **fixed string** (`"…"`) or a **per-language map** (`{ fr: "…", en: "…" }`); `null` keeps the translated label from the language files.
 - **SEO** (`seo` block): `title`/`description` accept the same string-or-map form (resolved with `language`); `url` sets `metadataBase`, the canonical URL and `og:url`; `image` feeds Open Graph and Twitter cards; `noindex: true` adds `<meta name="robots" content="noindex, nofollow">`. Omitted fields keep the defaults, and every tag is re-read on each request — no rebuild.
@@ -174,6 +175,7 @@ export default de;
 - Missing keys **fall back to English automatically**: a file can start with 3 strings.
 - `dir: "rtl"` switches the whole interface to right-to-left (Arabic, Hebrew, Persian); it defaults to `"ltr"`.
 - The list of keys is in `lib/i18n/dictionary.ts`. For a new UI string: add the key there, then its translation in each language file.
+- Add the new `code` to `LanguageId` in `lib/types.ts` (without `.ts`) — it then completes in the `language` field of `data/config.ts`.
 - `lib/i18n/{index,locale,dictionary}.ts` are infrastructure and ignored by discovery.
 
 ## Adding a theme — `lib/themes/*.ts`
@@ -195,6 +197,7 @@ export default neon;
 
 - Only `colors` is required. The `id` is the file name, `mode` defaults to `"light"`.
 - Missing colors are filled in from a fallback palette: a 2-line file is enough.
+- Same as a new language: add the file name (without `.ts`) to `ThemeId` in `lib/types.ts` and it completes in `theme`.
 - Available tokens: `bg`, `surface`, `surface2`, `border`, `text`, `textMuted`, `accent`, `accentText`, `accentSoft`, `success`, `warning`, `danger`, `info`, `shadow` → CSS variables `--c-bg`, `--c-text-muted`, …
 
 ### Bundled themes
@@ -264,7 +267,7 @@ lib/
   references.ts       # extraction of areas/people/projects/sections/contexts
   defaults.ts         # default config + merge with data/config.ts
   prefs.ts            # remembered language / theme / view / context (localStorage)
-  types.ts            # shared types (ThemeInput, DataSet, ReferenceData, …)
+  types.ts            # shared types (ThemeInput, DataSet, …) + the LanguageId / ThemeId unions
   i18n/
     dictionary.ts     # all UI text keys
     locale.ts         # Locale / ResolvedLocale types

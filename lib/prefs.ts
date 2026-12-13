@@ -2,9 +2,15 @@
 
 import { useSyncExternalStore } from "react";
 
-import type { Lang, ViewId } from "./types";
+import type { ViewId } from "./types";
 
-export type Prefs = { lang?: Lang; theme?: string; view?: ViewId; ctx?: string };
+/**
+ * Remembered UI choices. `lang` and `theme` stay plain strings: they hold raw
+ * values from the `<select>`s / localStorage, not the generated `Lang` /
+ * `ThemeId` unions of `data/config.ts` (an unknown value simply falls back to
+ * a discovered locale / theme at render time).
+ */
+export type Prefs = { lang?: string; theme?: string; view?: ViewId; ctx?: string };
 
 const STORAGE_KEY = "mindwtr-viewer-prefs";
 const EMPTY: Prefs = {};

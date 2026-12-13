@@ -134,8 +134,14 @@ export function mergeConfig(raw: unknown): AppConfig {
   const calendar = pick(cfg.calendar);
   const references = pick(cfg.references);
 
-  const language = typeof cfg.language === "string" && cfg.language ? cfg.language : DEFAULT_CONFIG.language;
-  const theme = typeof cfg.theme === "string" && cfg.theme ? cfg.theme : DEFAULT_CONFIG.theme;
+  // Unknown ids are allowed here — discovery (lib/discover.ts) and the Viewer
+  // fall back to a known locale/theme when the config names one that's gone.
+  const language = (
+    typeof cfg.language === "string" && cfg.language ? cfg.language : DEFAULT_CONFIG.language
+  ) as AppConfig["language"];
+  const theme = (
+    typeof cfg.theme === "string" && cfg.theme ? cfg.theme : DEFAULT_CONFIG.theme
+  ) as AppConfig["theme"];
   const dateField = calendar.dateField === "createdAt" ? "createdAt" : "updatedAt";
   const refreshRaw = typeof cfg.refreshIntervalMs === "number" ? cfg.refreshIntervalMs : NaN;
 
