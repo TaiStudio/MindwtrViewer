@@ -2,21 +2,27 @@
 
 import { useMemo } from "react";
 
-import { allTags, compareTasksInList, presentStatuses, showTaskProgress } from "@lib/derive";
+import { allTags, compareTasksInList, presentStatuses, showTaskProgress, sortWithMode } from "@lib/derive";
 import { fmt, formatDate, statusLabel, type ResolvedLocale } from "@lib/i18n";
 import { updatePrefs, usePrefs } from "@lib/prefs";
-import type { Task } from "@lib/types";
+import type { SortMode, Task } from "@lib/types";
 import { EmptyState, ProgressBar, StatusPill, Tag } from "./ui";
 
 export default function TasksView({
   tasks,
   locale,
+  sortMode = "default",
+  nowMs = 0,
   showProgress = true,
   showReferenceProgress = true,
   onOpenTask,
 }: {
   tasks: Task[];
   locale: ResolvedLocale;
+  /** Global ordering chosen in the filter menu (`default` | `dueAsc` | `dueDesc`). */
+  sortMode?: SortMode;
+  /** Payload clock — a past due date is only highlighted when it is known. */
+  nowMs?: number;
   showProgress?: boolean;
   /** Also draw bars on tasks with status `reference`. */
   showReferenceProgress?: boolean;
@@ -29,17 +35,19 @@ export default function TasksView({
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return tasks
-      .filter((task) => {
+    return sortWithMode(
+      tasks.filter((task) => {
         if (!q) return true;
         return (
           task.title.toLowerCase().includes(q) ||
           (task.description ?? "").toLowerCase().includes(q) ||
           task.checklist.some((c) => c.title.toLowerCase().includes(q))
         );
-      })
-      .sort(compareTasksInList);
-  }, [tasks, query]);
+      }),
+      sortMode,
+      compareTasksInList,
+    );
+  }, [tasks, query, sortMode]);
 
   const hasFilters = query !== "";
 
@@ -104,6 +112,21 @@ export default function TasksView({
                       : tr.noChecklist}
                     {" · "}
                     {tr.updated} {formatDate(task.updatedAt, locale)}
+                    {task.dueDate ? (
+                      <span
+                        className="tnum"
+                        style={
+                          nowMs > 0 &&
+                          task.dueDate.getTime() < nowMs &&
+                          task.progress < 1
+                            ? { color: "var(--c-danger)" }
+                            : undefined
+                        }
+                      >
+                        {" · "}
+                        {tr.dueDate} {formatDate(task.dueDate, locale)}
+                      </span>
+                    ) : null}
                   </span>
                 </span>
 

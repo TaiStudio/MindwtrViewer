@@ -117,6 +117,7 @@ export function TaskCard({
   task,
   locale,
   compact = false,
+  nowMs = 0,
   showProgress = true,
   showReferenceProgress = true,
   onOpen,
@@ -124,6 +125,8 @@ export function TaskCard({
   task: Task;
   locale: ResolvedLocale;
   compact?: boolean;
+  /** Payload clock — a past due date is only highlighted when it is known. */
+  nowMs?: number;
   showProgress?: boolean;
   /** Also draw the bar on tasks with status `reference`. */
   showReferenceProgress?: boolean;
@@ -134,6 +137,8 @@ export function TaskCard({
   const tone = statusToneVar(task.status);
   const pct = Math.round(task.progress * 100);
   const showBar = showTaskProgress(task, showProgress, showReferenceProgress);
+  const overdue =
+    Boolean(task.dueDate) && nowMs > 0 && (task.dueDate?.getTime() ?? 0) < nowMs && task.progress < 1;
 
   const inner = (
     <>
@@ -163,7 +168,7 @@ export function TaskCard({
       ) : null}
 
       {!compact ? (
-        <div className="mt-2 flex items-center justify-between text-[11px] text-muted">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 text-[11px] text-muted">
           <span>
             {task.checklist.length
               ? fmt(tr.subItems, {
@@ -172,7 +177,17 @@ export function TaskCard({
                 })
               : tr.noChecklist}
           </span>
-          <span className="tnum">{formatDate(task.updatedAt, locale)}</span>
+          <span className="flex items-center gap-2">
+            {task.dueDate ? (
+              <span
+                className="tnum"
+                style={overdue ? { color: "var(--c-danger)" } : undefined}
+              >
+                {tr.dueDate} {formatDate(task.dueDate, locale)}
+              </span>
+            ) : null}
+            <span className="tnum">{formatDate(task.updatedAt, locale)}</span>
+          </span>
         </div>
       ) : null}
     </>

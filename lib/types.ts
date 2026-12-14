@@ -102,6 +102,8 @@ export interface RawTask {
   description?: string;
   createdAt?: string;
   updatedAt?: string;
+  /** Due date (`"2026-11-22"` or a full ISO timestamp). */
+  dueDate?: string | null;
   projectId?: string;
   sectionId?: string;
   areaId?: string;
@@ -143,6 +145,8 @@ export interface Task {
   archived: boolean;
   createdAt: Date | null;
   updatedAt: Date | null;
+  /** Due date (`dueDate` in tasks.json) — `null` when the task has none. */
+  dueDate: Date | null;
   order: number;
   checklist: { id: string; title: string; completed: boolean }[];
   attachments: Attachment[];
@@ -286,7 +290,11 @@ export interface AppConfig {
   theme: ThemeId;
   /** Polling interval (ms) used to re-read data/tasks.json & data/config.ts */
   refreshIntervalMs: number;
-  calendar: { dateField: "createdAt" | "updatedAt" };
+  /**
+   * Which date puts a task on a calendar day. `dueDate` is also selected
+   * automatically while the filter menu sorts by due date.
+   */
+  calendar: { dateField: CalendarDateField };
   /** `<head>` SEO tags — see {@link SeoConfig}. */
   seo: SeoConfig;
   /** Presentation of the "Références" tab — see `ReferencesConfig`. */
@@ -356,6 +364,21 @@ export interface ReferencesConfig {
 
 /** Main navigation tabs. */
 export type ViewId = "board" | "calendar" | "roadmap" | "tasks" | "references";
+
+/** Dates a calendar day can be built from. */
+export type CalendarDateField = "createdAt" | "updatedAt" | "dueDate";
+
+/** Categories offered by the global filter menu. */
+export type FilterCategory = "context" | "section" | "tag" | "project" | "status";
+
+/**
+ * The active global filters: at most one value per category, every present
+ * category must match (AND). Absent key = category not filtered.
+ */
+export type Filters = Partial<Record<FilterCategory, string>>;
+
+/** Ordering chosen in the global filter menu. */
+export type SortMode = "default" | "dueAsc" | "dueDesc";
 
 /** What the client receives from the API. */
 export interface DataSet {

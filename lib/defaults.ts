@@ -146,7 +146,10 @@ export function mergeConfig(raw: unknown): AppConfig {
   const theme = (
     typeof cfg.theme === "string" && cfg.theme ? cfg.theme : DEFAULT_CONFIG.theme
   ) as AppConfig["theme"];
-  const dateField = calendar.dateField === "createdAt" ? "createdAt" : "updatedAt";
+  const dateField =
+    calendar.dateField === "createdAt" || calendar.dateField === "dueDate"
+      ? calendar.dateField
+      : "updatedAt";
   const refreshRaw = typeof cfg.refreshIntervalMs === "number" ? cfg.refreshIntervalMs : NaN;
 
   // Accept both the nested `references.label` and the older top-level

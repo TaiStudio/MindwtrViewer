@@ -2,10 +2,24 @@
 
 import { useMemo, type ReactNode } from "react";
 
-import { attachmentHref, isImageHref, overallProgress, plainExcerpt, statusToneVar } from "@lib/derive";
+import {
+  attachmentHref,
+  compareTasksInList,
+  isImageHref,
+  overallProgress,
+  plainExcerpt,
+  sortWithMode,
+  statusToneVar,
+} from "@lib/derive";
 import { localized, type ResolvedLocale } from "@lib/i18n";
 import { isGroupVisible, visibleEntries } from "@lib/references";
-import type { ReferenceData, ReferencesConfig, SectionRef, Task } from "@lib/types";
+import type {
+  ReferenceData,
+  ReferencesConfig,
+  SectionRef,
+  SortMode,
+  Task,
+} from "@lib/types";
 import { EmptyState, ProgressBar } from "./ui";
 
 interface Stats {
@@ -81,18 +95,89 @@ function Row({
   );
 }
 
+/** One reference entry (a task with status `reference`). */
+function ReferenceCard({
+  task,
+  project,
+  showProgress,
+  onOpenTask,
+  openLabel,
+}: {
+  task: Task;
+  project: string | null;
+  showProgress: boolean;
+  onOpenTask?: (task: Task) => void;
+  openLabel: string;
+}) {
+  const excerpt = plainExcerpt(task.description);
+  const images = task.attachments.filter((a) => isImageHref(attachmentHref(a)))
+    .length;
+  return (
+    <li className="min-w-0">
+      <button
+        type="button"
+        onClick={() => onOpenTask?.(task)}
+        title={openLabel}
+        className="flex h-full w-full cursor-pointer flex-col rounded-xl border border-line bg-surface-2/50 p-3 text-left transition-colors hover:border-accent/60 focus-visible:border-accent focus-visible:outline-none"
+      >
+        <span className="flex items-start gap-2">
+          <span
+            className="mt-1 h-2 w-2 shrink-0 rounded-full"
+            style={{ background: statusToneVar(task.status) }}
+          />
+          <span className="min-w-0 flex-1 text-xs font-semibold leading-snug text-ink">
+            {task.title}
+          </span>
+          <span className="tnum shrink-0 text-[11px] text-muted">
+            {task.attachments.length ? `${task.attachments.length} ⎘` : ""}
+          </span>
+        </span>
+
+        {excerpt ? (
+          <span className="mt-1.5 line-clamp-3 text-[11px] leading-relaxed text-muted">
+            {excerpt}
+          </span>
+        ) : null}
+
+        <span className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-2 text-[10px] text-muted">
+          {project ? <span className="truncate">{project}</span> : null}
+          {images ? <span>🖼 {images}</span> : null}
+          {showProgress ? (
+            <span className="tnum ml-auto">{Math.round(task.progress * 100)}%</span>
+          ) : null}
+        </span>
+
+        {showProgress ? (
+          <span className="mt-1.5">
+            <ProgressBar
+              value={task.progress}
+              tone={
+                task.progress >= 1
+                  ? "var(--c-success)"
+                  : statusToneVar(task.status)
+              }
+              height="h-1"
+            />
+          </span>
+        ) : null}
+      </button>
+    </li>
+  );
+}
+
 export default function ReferencesView({
   tasks,
   allTasks,
   references,
   config,
   locale,
+  sortMode = "default",
   activeContext,
   onSelectContext,
   onOpenTask,
   showProgress = true,
 }: {
-  /** Tasks after the global context filter — drives every count. */
+  /** Tasks after the global filter — drives every count. */
   tasks: Task[];
   /** Unfiltered tasks — drives the context chips so they stay selectable. */
   allTasks: Task[];
@@ -100,6 +185,8 @@ export default function ReferencesView({
   /** `references` block of data/config.ts (labels + visibility). */
   config: ReferencesConfig;
   locale: ResolvedLocale;
+  /** Global ordering chosen in the filter menu (`default` | `dueAsc` | `dueDesc`). */
+  sortMode?: SortMode;
   activeContext: string | null;
   onSelectContext: (context: string | null) => void;
   /** Opens the task modal. */
@@ -220,6 +307,33 @@ export default function ReferencesView({
   const projectTitleOf = (id: string | null) =>
     id ? (references.projects.find((p) => p.id === id)?.title ?? null) : null;
 
+  // Reference entries bucketed by section: one heading per section, tasks
+  // ordered inside it. Entries without a section (or whose section is unknown)
+  // land in a last `""` bucket.
+  const referenceGroups = (() => {
+    const titleOf = new Map(references.sections.map((s) => [s.id, s.title]));
+    const rankOf = new Map(references.sections.map((s, i) => [s.id, i]));
+    const buckets = new Map<string, Task[]>();
+    for (const t of referenceTasks) {
+      const key = t.sectionId && titleOf.has(t.sectionId) ? t.sectionId : "";
+      const list = buckets.get(key);
+      if (list) list.push(t);
+      else buckets.set(key, [t]);
+    }
+    return [...buckets.entries()]
+      .map(([id, list]) => ({
+        id,
+        title: id ? (titleOf.get(id) ?? id) : "—",
+        tasks: sortWithMode(list, sortMode, compareTasksInList),
+      }))
+      // Sections keep their declared order, the section-less bucket comes last.
+      .sort(
+        (a, b) =>
+          (rankOf.get(a.id) ?? Number.MAX_SAFE_INTEGER) -
+          (rankOf.get(b.id) ?? Number.MAX_SAFE_INTEGER),
+      );
+  })();
+
   // Context chips: `allContexts` stays selectable only while the group is shown.
   const showContexts = isGroupVisible("contexts", config);
   const contextTokens = showContexts
@@ -274,68 +388,43 @@ export default function ReferencesView({
       {/* everything else scrolls */}
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain">
       {/* -------------------- reference entries -------------------- */}
-      {referenceTasks.length ? (
+      {referenceGroups.length ? (
         <Group title={groupLabel("tasks", tr.refTasks)} count={referenceTasks.length}>
-          <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-            {referenceTasks.map((task) => {
-              const excerpt = plainExcerpt(task.description);
-              const images = task.attachments.filter((a) =>
-                isImageHref(attachmentHref(a)),
-              ).length;
-              const project = projectTitleOf(task.projectId);
+          <div className="space-y-4">
+            {referenceGroups.map((group, index) => {
+              // The section-less bucket only gets a heading when it sits
+              // next to real sections.
+              const showHeading = group.id !== "" || referenceGroups.length > 1;
               return (
-                <li key={task.id} className="min-w-0">
-                  <button
-                    type="button"
-                    onClick={() => onOpenTask?.(task)}
-                    title={tr.refOpenTask}
-                    className="flex h-full w-full cursor-pointer flex-col rounded-xl border border-line bg-surface-2/50 p-3 text-left transition-colors hover:border-accent/60 focus-visible:border-accent focus-visible:outline-none"
-                  >
-                    <span className="flex items-start gap-2">
-                      <span
-                        className="mt-1 h-2 w-2 shrink-0 rounded-full"
-                        style={{ background: statusToneVar(task.status) }}
+                <div key={group.id || "none"}>
+                  {showHeading ? (
+                    <p
+                      className={`flex items-baseline gap-2 text-[11px] font-semibold uppercase tracking-wide text-muted${
+                        index > 0 ? " border-t border-line pt-3" : ""
+                      }`}
+                    >
+                      <span className="min-w-0 truncate">{group.title}</span>
+                      <span className="tnum ml-auto shrink-0">
+                        {group.tasks.length}
+                      </span>
+                    </p>
+                  ) : null}
+                  <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                    {group.tasks.map((task) => (
+                      <ReferenceCard
+                        key={task.id}
+                        task={task}
+                        project={projectTitleOf(task.projectId)}
+                        showProgress={showProgress}
+                        onOpenTask={onOpenTask}
+                        openLabel={tr.refOpenTask}
                       />
-                      <span className="min-w-0 flex-1 text-xs font-semibold leading-snug text-ink">
-                        {task.title}
-                      </span>
-                      <span className="tnum shrink-0 text-[11px] text-muted">
-                        {task.attachments.length ? `${task.attachments.length} ⎘` : ""}
-                      </span>
-                    </span>
-
-                    {excerpt ? (
-                      <span className="mt-1.5 line-clamp-3 text-[11px] leading-relaxed text-muted">
-                        {excerpt}
-                      </span>
-                    ) : null}
-
-                    <span className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-2 text-[10px] text-muted">
-                      {project ? <span className="truncate">{project}</span> : null}
-                      {images ? <span>🖼 {images}</span> : null}
-                    {showProgress ? (
-                      <span className="tnum ml-auto">{Math.round(task.progress * 100)}%</span>
-                    ) : null}
-                    </span>
-
-                    {showProgress ? (
-                      <span className="mt-1.5">
-                        <ProgressBar
-                          value={task.progress}
-                          tone={
-                            task.progress >= 1
-                              ? "var(--c-success)"
-                              : statusToneVar(task.status)
-                          }
-                          height="h-1"
-                        />
-                      </span>
-                    ) : null}
-                  </button>
-                </li>
+                    ))}
+                  </ul>
+                </div>
               );
             })}
-          </ul>
+          </div>
         </Group>
       ) : null}
 

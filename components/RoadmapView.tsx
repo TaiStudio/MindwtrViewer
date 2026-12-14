@@ -4,6 +4,7 @@ import { useMemo } from "react";
 
 import {
   presentStatuses,
+  sortWithMode,
   statusToneVar,
   tasksInStatus,
   groupProgress,
@@ -11,7 +12,7 @@ import {
   showTaskProgress,
 } from "@lib/derive";
 import { formatDate, statusLabel, type ResolvedLocale } from "@lib/i18n";
-import type { Task } from "@lib/types";
+import type { SortMode, Task } from "@lib/types";
 import { EmptyState, ProgressBar } from "./ui";
 
 const DAY = 86_400_000;
@@ -25,6 +26,7 @@ export default function RoadmapView({
   tasks,
   locale,
   nowMs,
+  sortMode = "default",
   showProgress = true,
   showReferenceProgress = true,
   onOpenTask,
@@ -33,6 +35,8 @@ export default function RoadmapView({
   locale: ResolvedLocale;
   /** Current time in ms, taken from the payload so rendering stays pure. */
   nowMs: number;
+  /** Global ordering chosen in the filter menu (`default` | `dueAsc` | `dueDesc`). */
+  sortMode?: SortMode;
   showProgress?: boolean;
   /** Also draw bars on tasks with status `reference`. */
   showReferenceProgress?: boolean;
@@ -46,6 +50,9 @@ export default function RoadmapView({
     for (const task of tasks) {
       if (task.createdAt) dates.push(task.createdAt.getTime());
       if (task.updatedAt) dates.push(task.updatedAt.getTime());
+      // A due date can sit far outside the creation/update window: it only
+      // widens the axis when the menu sorts by due date.
+      if (sortMode !== "default" && task.dueDate) dates.push(task.dueDate.getTime());
     }
     const now = nowMs;
     const min = dates.length ? Math.min(...dates) : now - 30 * DAY;
@@ -60,8 +67,8 @@ export default function RoadmapView({
       const items = tasksInStatus(tasks, status);
       return {
         status,
-        items: [...items].sort(
-          (a, b) => (a.createdAt?.getTime() ?? 0) - (b.createdAt?.getTime() ?? 0),
+        items: sortWithMode(items, sortMode, (a, b) =>
+          (a.createdAt?.getTime() ?? 0) - (b.createdAt?.getTime() ?? 0),
         ),
         avg: groupProgress(items),
       };
@@ -74,7 +81,7 @@ export default function RoadmapView({
     });
 
     return { start: startTs, end: endTs, lanes: laneList, ticks: tickList };
-  }, [tasks, nowMs]);
+  }, [tasks, nowMs, sortMode]);
 
   if (!tasks.length) return <EmptyState title={tr.noTasks} hint={tr.noTasksHint} />;
 
@@ -198,7 +205,11 @@ export default function RoadmapView({
                                   background: "var(--c-surface2)",
                                   boxShadow: "var(--c-shadow)",
                                 }}
-                                title={`${task.title} — ${tr.from} ${formatDate(task.createdAt, locale)} · ${tr.to} ${formatDate(task.updatedAt, locale)}`}
+                                title={`${task.title} — ${tr.from} ${formatDate(task.createdAt, locale)} · ${tr.to} ${formatDate(task.updatedAt, locale)}${
+                                  task.dueDate
+                                    ? ` · ${tr.dueDate} ${formatDate(task.dueDate, locale)}`
+                                    : ""
+                                }`}
                               >
                                 <span
                                   className="absolute inset-y-0 left-0 opacity-25 transition-[width] duration-500"

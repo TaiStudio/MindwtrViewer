@@ -1,4 +1,4 @@
-import type { Attachment, RawTask, Task } from "./types";
+import type { Attachment, FilterCategory, Filters, RawTask, SortMode, Task } from "./types";
 
 /* ------------------------------------------------------------------ */
 /* Reading the (possibly nested) tasks.json                            */
@@ -97,6 +97,7 @@ export function reviveDates(tasks: Task[]): Task[] {
     ...task,
     createdAt: toDate(task.createdAt),
     updatedAt: toDate(task.updatedAt),
+    dueDate: toDate(task.dueDate),
   }));
 }
 
@@ -161,6 +162,7 @@ export function normalizeTasks(raw: unknown): Task[] {
         archived: typeof r.archivedAt === "string" && r.archivedAt.length > 0,
         createdAt: toDate(r.createdAt),
         updatedAt: toDate(r.updatedAt),
+        dueDate: toDate(r.dueDate),
         order,
         checklist,
         attachments,
@@ -386,27 +388,76 @@ export function applyVisibility(
   });
 }
 
-/** Keep only the tasks matching the global filter (`null`/`""` = no filtering). Format: "category:value" or legacy context string for backward compatibility */
-export function filterByGlobal(tasks: Task[], globalFilter: string | null): Task[] {
-  if (!globalFilter) return tasks;
-  if (!globalFilter.includes(":")) {
-    // Backward compatibility or direct context token
-    return tasks.filter((t) => t.contexts.includes(globalFilter));
-  }
-  const [category, value] = globalFilter.split(":", 2);
-  if (category === "context") {
-    return tasks.filter((t) => t.contexts.includes(value));
-  }
-  if (category === "section") {
-    return tasks.filter((t) => t.sectionId === value);
-  }
-  if (category === "tag") {
-    return tasks.filter((t) => t.tags.includes(value));
-  }
-  if (category === "status") {
-    return tasks.filter((t) => t.status === value);
-  }
-  return tasks;
+/** Keep only the tasks matching the active filters (every present category must match). */
+export function applyFilters(tasks: Task[], filters: Filters | null | undefined): Task[] {
+  if (!filters) return tasks;
+  const active = (Object.keys(filters) as FilterCategory[]).filter(
+    (key) => Boolean(filters[key]),
+  );
+  if (!active.length) return tasks;
+  return tasks.filter((task) =>
+    active.every((category) => {
+      const value = filters[category] as string;
+      switch (category) {
+        case "context":
+          return task.contexts.includes(value);
+        case "section":
+          return task.sectionId === value;
+        case "tag":
+          return task.tags.includes(value);
+        case "project":
+          return task.projectId === value;
+        case "status":
+          return task.status === value;
+      }
+    }),
+  );
+}
+
+/**
+ * Filters stored by the previous single-filter menu (`globalFilter` /
+ * `ctx` prefs) → the new per-category shape, so a bookmarked localStorage
+ * keeps working. Returns `null` when nothing legacy is set.
+ */
+export function filtersFromLegacy(
+  globalFilter: string | undefined,
+  ctx: string | undefined,
+): Filters | null {
+  const legacy = globalFilter ?? (ctx ? `context:${ctx}` : undefined);
+  if (!legacy) return null;
+  if (!legacy.includes(":")) return { context: legacy };
+  const [category, value] = legacy.split(":", 2);
+  const known: FilterCategory[] = ["context", "section", "tag", "project", "status"];
+  if (!value || !known.includes(category as FilterCategory)) return null;
+  return { [category as FilterCategory]: value } as Filters;
+}
+
+/* ------------------------------------------------------------------ */
+/* Sorting                                                             */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Order tasks by due date: `dueAsc` (soonest first) / `dueDesc` (latest
+ * first). Tasks **without** a due date always come last, whatever the
+ * direction. The comparator stays a total order by falling back to
+ * `fallback` for ties (and for both tasks without a due date).
+ */
+export function sortWithMode<T extends Task>(
+  items: readonly T[],
+  mode: SortMode | undefined,
+  fallback: (a: T, b: T) => number,
+): T[] {
+  const list = [...items];
+  if (mode !== "dueAsc" && mode !== "dueDesc") return list.sort(fallback);
+  const dir = mode === "dueAsc" ? 1 : -1;
+  return list.sort((a, b) => {
+    const da = a.dueDate?.getTime();
+    const db = b.dueDate?.getTime();
+    if (da === undefined && db === undefined) return fallback(a, b);
+    if (da === undefined) return 1;
+    if (db === undefined) return -1;
+    return dir * (da - db) || fallback(a, b);
+  });
 }
 
 /* ------------------------------------------------------------------ */

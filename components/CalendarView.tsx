@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 
-import { addMonths, dayKey, monthGrid, sameDay, showTaskProgress } from "@lib/derive";
+import { addMonths, dayKey, monthGrid, sameDay, showTaskProgress, sortWithMode } from "@lib/derive";
 import {
   formatDate,
   formatMonth,
@@ -10,15 +10,19 @@ import {
   weekStartOf,
   type ResolvedLocale,
 } from "@lib/i18n";
-import type { Task } from "@lib/types";
+import type { CalendarDateField, SortMode, Task } from "@lib/types";
 import { EmptyState, ProgressBar, StatusPill, TaskDetail } from "./ui";
 
-type DateField = "createdAt" | "updatedAt";
+type DateField = CalendarDateField;
+
+/** Every date a day can be built from, in the order of the toggle. */
+const DATE_FIELDS: DateField[] = ["updatedAt", "createdAt", "dueDate"];
 
 export default function CalendarView({
   tasks,
   locale,
   defaultField,
+  sortMode = "default",
   showProgress = true,
   showReferenceProgress = true,
   onOpenTask,
@@ -26,6 +30,9 @@ export default function CalendarView({
   tasks: Task[];
   locale: ResolvedLocale;
   defaultField: DateField;
+  /** Global ordering chosen in the filter menu — on a due-date sort the
+   *  calendar follows the due date too. */
+  sortMode?: SortMode;
   showProgress?: boolean;
   /** Also draw bars on tasks with status `reference`. */
   showReferenceProgress?: boolean;
@@ -35,7 +42,10 @@ export default function CalendarView({
   const tr = locale.dict;
   const [cursor, setCursor] = useState(() => new Date());
   const [selected, setSelected] = useState<Date>(() => new Date());
-  const [field, setField] = useState<DateField>(defaultField);
+  /** Explicit pick from the toggle; `null` follows `autoField`. */
+  const [fieldOverride, setFieldOverride] = useState<DateField | null>(null);
+  const autoField: DateField = sortMode === "default" ? defaultField : "dueDate";
+  const field = fieldOverride ?? autoField;
 
   const weekStart = weekStartOf(locale);
   const cells = useMemo(
@@ -55,15 +65,18 @@ export default function CalendarView({
   const byDay = useMemo(() => {
     const map = new Map<string, Task[]>();
     for (const task of tasks) {
-      const d = field === "createdAt" ? task.createdAt : task.updatedAt;
+      const d =
+        field === "createdAt" ? task.createdAt : field === "updatedAt" ? task.updatedAt : task.dueDate;
       if (!d) continue;
       const key = dayKey(d);
       const list = map.get(key);
       if (list) list.push(task);
       else map.set(key, [task]);
     }
+    // Same ordering as the other tabs (due date first when it is selected).
+    for (const [key, list] of map) map.set(key, sortWithMode(list, sortMode, () => 0));
     return map;
-  }, [tasks, field]);
+  }, [tasks, field, sortMode]);
 
   const selectedKey = dayKey(selected);
   const selectedTasks = byDay.get(selectedKey) ?? [];
@@ -110,15 +123,19 @@ export default function CalendarView({
 
           <div className="flex items-center gap-1 rounded-lg border border-line bg-surface-2 p-1">
             <span className="px-2 text-[11px] text-muted">{tr.dateField}</span>
-            {(["updatedAt", "createdAt"] as DateField[]).map((f) => (
+            {DATE_FIELDS.map((f) => (
               <button
                 key={f}
-                onClick={() => setField(f)}
+                onClick={() => setFieldOverride(f)}
                 className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors ${
                   field === f ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink"
                 }`}
               >
-                {f === "createdAt" ? tr.dateCreatedAt : tr.dateUpdatedAt}
+                {f === "createdAt"
+                  ? tr.dateCreatedAt
+                  : f === "updatedAt"
+                    ? tr.dateUpdatedAt
+                    : tr.dateDueDate}
               </button>
             ))}
           </div>

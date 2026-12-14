@@ -2,11 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { allTags, filterByGlobal, overallProgress, presentStatuses, reviveDates } from "@lib/derive";
+import { allTags, applyFilters, filtersFromLegacy, overallProgress, presentStatuses, reviveDates } from "@lib/derive";
 import { DEFAULT_CONFIG } from "@lib/defaults";
 import { formatClock, formatDateTime, localized, type ResolvedLocale } from "@lib/i18n";
 import { updatePrefs, usePrefs } from "@lib/prefs";
-import type { AppConfig, DataSet, ReferenceData, Task, ViewId } from "@lib/types";
+import type { AppConfig, DataSet, Filters, ReferenceData, SortMode, Task, ViewId } from "@lib/types";
 import BoardView from "./BoardView";
 import CalendarView from "./CalendarView";
 import ReferencesView from "./ReferencesView";
@@ -127,16 +127,26 @@ export default function Viewer({ initialData }: { initialData: DataSet }) {
   // Looked up in `allTasks` so the modal survives a filter change.
   const selectedTask = allTasks.find((t) => t.id === openTaskId) ?? null;
 
-  // Global filter (stored in localStorage) — applies to every view across categories: context, section, tag.
-  const activeGlobalFilter = prefs.globalFilter ?? (prefs.ctx ? `context:${prefs.ctx}` : undefined);
-  const tasks = useMemo(
-    () => filterByGlobal(allTasks, activeGlobalFilter ?? null),
-    [allTasks, activeGlobalFilter],
+  // Global filters (localStorage) — one value per category, applied to every
+  // view across all tabs. `filters` is the current shape; `globalFilter`/`ctx`
+  // are read once as a fallback for prefs saved by the previous menu.
+  const filters: Filters = useMemo(
+    () => prefs.filters ?? filtersFromLegacy(prefs.globalFilter, prefs.ctx) ?? {},
+    [prefs.filters, prefs.globalFilter, prefs.ctx],
   );
+  const sortMode: SortMode = prefs.sortMode ?? "default";
+  const tasks = useMemo(() => applyFilters(allTasks, filters), [allTasks, filters]);
 
   const sectionList = references.sections;
+  const projectList = references.projects;
   const tagList = useMemo(() => allTags(allTasks), [allTasks]);
   const statusList = useMemo(() => presentStatuses(allTasks), [allTasks]);
+
+  /** Number of categories with a value, and whether the menu holds anything non-default. */
+  const activeFilterCount = (Object.keys(filters) as (keyof Filters)[]).filter(
+    (key) => Boolean(filters[key]),
+  ).length;
+  const filterMenuActive = activeFilterCount > 0 || sortMode !== "default";
 
   const tr = locale.dict;
   const progress = overallProgress(tasks);
@@ -156,6 +166,7 @@ export default function Viewer({ initialData }: { initialData: DataSet }) {
   const lastUpdateDate = lastUpdate ? new Date(lastUpdate) : null;
   // Server clock from the payload — keeps date maths out of the render path.
   const nowMs = Date.parse(data?.generatedAt ?? "");
+  const nowMsSafe = Number.isNaN(nowMs) ? 0 : nowMs;
 
   return (
     <div className="mx-auto flex h-dvh w-full max-w-[1500px] flex-col overflow-hidden px-4 py-5 sm:px-6">
@@ -186,7 +197,7 @@ export default function Viewer({ initialData }: { initialData: DataSet }) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Filter button directly to the left of the search bar, with a filter dropdown menu containing context, section, tag categories */}
+            {/* Filter button directly to the left of the search bar, with a filter dropdown menu containing context, section, tag, project, status categories and the due-date sort */}
             <div className="relative">
               <button
                 type="button"
@@ -194,8 +205,8 @@ export default function Viewer({ initialData }: { initialData: DataSet }) {
                 aria-haspopup="dialog"
                 aria-expanded={filterOpen}
                 aria-label={tr.globalFilter || "Filter"}
-                className={`flex items-center justify-center rounded-lg border p-2 text-xs transition-colors ${
-                  activeGlobalFilter
+                className={`relative flex items-center justify-center rounded-lg border p-2 text-xs transition-colors ${
+                  filterMenuActive
                     ? "border-accent bg-accent-soft text-ink"
                     : "border-line bg-surface text-ink hover:border-accent"
                 }`}
@@ -204,16 +215,23 @@ export default function Viewer({ initialData }: { initialData: DataSet }) {
                 <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
                 </svg>
+                {activeFilterCount ? (
+                  <span className="tnum absolute -right-1.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[9px] font-bold text-accent-contrast">
+                    {activeFilterCount}
+                  </span>
+                ) : null}
               </button>
 
               {filterOpen ? (
                 <FilterModal
                   locale={locale}
-                  activeGlobalFilter={activeGlobalFilter}
+                  filters={filters}
+                  sortMode={sortMode}
                   contextList={contextList}
                   sectionList={sectionList}
                   tagList={tagList}
                   statusList={statusList}
+                  projectList={projectList}
                   onClose={() => setFilterOpen(false)}
                 />
               ) : null}
@@ -326,6 +344,8 @@ export default function Viewer({ initialData }: { initialData: DataSet }) {
           <BoardView
             tasks={tasks}
             locale={locale}
+            sortMode={sortMode}
+            nowMs={nowMsSafe}
             showProgress={showProgress}
             showReferenceProgress={showReferenceProgress}
             onOpenTask={openTask}
@@ -335,6 +355,7 @@ export default function Viewer({ initialData }: { initialData: DataSet }) {
           <CalendarView
             tasks={tasks}
             locale={locale}
+            sortMode={sortMode}
             defaultField={config?.calendar.dateField ?? "updatedAt"}
             showProgress={showProgress}
             showReferenceProgress={showReferenceProgress}
@@ -345,7 +366,8 @@ export default function Viewer({ initialData }: { initialData: DataSet }) {
           <RoadmapView
             tasks={tasks}
             locale={locale}
-            nowMs={Number.isNaN(nowMs) ? 0 : nowMs}
+            sortMode={sortMode}
+            nowMs={nowMsSafe}
             showProgress={showProgress}
             showReferenceProgress={showReferenceProgress}
             onOpenTask={openTask}
@@ -355,6 +377,8 @@ export default function Viewer({ initialData }: { initialData: DataSet }) {
           <TasksView
             tasks={tasks}
             locale={locale}
+            sortMode={sortMode}
+            nowMs={nowMsSafe}
             showProgress={showProgress}
             showReferenceProgress={showReferenceProgress}
             onOpenTask={openTask}
@@ -367,6 +391,7 @@ export default function Viewer({ initialData }: { initialData: DataSet }) {
             references={references}
             config={refCfg}
             locale={locale}
+            sortMode={sortMode}
             activeContext={null}
             onSelectContext={() => {}}
             showProgress={showProgress && showReferenceProgress}

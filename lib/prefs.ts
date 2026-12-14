@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 
-import type { ViewId } from "./types";
+import type { Filters, SortMode, ViewId } from "./types";
 
 /**
  * Remembered UI choices. `lang` and `theme` stay plain strings: they hold raw
@@ -15,7 +15,12 @@ export type Prefs = {
   theme?: string;
   view?: ViewId;
   ctx?: string;
+  /** Global filter of the previous single-select menu — read as a fallback. */
   globalFilter?: string;
+  /** Active global filters, one value per category (AND-combined). */
+  filters?: Filters;
+  /** Task ordering: default, or by due date in either direction. */
+  sortMode?: SortMode;
   searchQuery?: string;
   statusFilter?: string;
   tagFilter?: string;

@@ -23,7 +23,19 @@ export interface Dictionary {
   filterCategoryContext: string;
   filterCategorySection: string;
   filterCategoryTag: string;
+  filterCategoryProject: string;
   filterCategoryStatus: string;
+  filterModalHint: string;
+  filterSearch: string;
+  filterClearAll: string;
+  filterNoMatch: string;
+  filterFooterHint: string;
+  filterActive: string;
+  filterSort: string;
+  sortDefault: string;
+  sortDueAsc: string;
+  sortDueDesc: string;
+  sortDueHint: string;
 
   /* references tab */
   refTasks: string;
@@ -81,6 +93,7 @@ export interface Dictionary {
   attachments: string;
   created: string;
   updated: string;
+  dueDate: string;
   project: string;
   open: string;
   expand: string;
@@ -93,6 +106,7 @@ export interface Dictionary {
   dateField: string;
   dateCreatedAt: string;
   dateUpdatedAt: string;
+  dateDueDate: string;
   tasksOn: string;
   noTasksThisDay: string;
   selectDay: string;

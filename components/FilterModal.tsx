@@ -3,23 +3,50 @@
 import { useEffect, useRef, useState } from "react";
 import { updatePrefs } from "@lib/prefs";
 import { statusLabel, type ResolvedLocale } from "@lib/i18n";
-import type { SectionRef } from "@lib/types";
+import type {
+  FilterCategory,
+  Filters,
+  ProjectRef,
+  SectionRef,
+  SortMode,
+} from "@lib/types";
+
+/** Order of the category blocks inside the menu. */
+const CATEGORIES: FilterCategory[] = ["context", "section", "tag", "project", "status"];
+
+/** Sort choices — `sortMode` value → dictionary key. */
+const SORTS: { mode: SortMode; key: "sortDefault" | "sortDueAsc" | "sortDueDesc" }[] = [
+  { mode: "default", key: "sortDefault" },
+  { mode: "dueAsc", key: "sortDueAsc" },
+  { mode: "dueDesc", key: "sortDueDesc" },
+];
+
+interface Option {
+  value: string;
+  label: string;
+  dot: string;
+}
 
 export default function FilterModal({
   locale,
-  activeGlobalFilter,
+  filters,
+  sortMode,
   contextList,
   sectionList,
   tagList,
   statusList,
+  projectList,
   onClose,
 }: {
   locale: ResolvedLocale;
-  activeGlobalFilter: string | undefined;
+  /** Active filters, one value per category. */
+  filters: Filters;
+  sortMode: SortMode;
   contextList: string[];
   sectionList: SectionRef[];
   tagList: string[];
   statusList: string[];
+  projectList: ProjectRef[];
   onClose: () => void;
 }) {
   const tr = locale.dict;
@@ -109,12 +136,71 @@ export default function FilterModal({
 
   const q = query.toLowerCase().trim();
 
-  const filteredContexts = contextList.filter(c => !q || c.toLowerCase().includes(q));
-  const filteredSections = sectionList.filter(s => !q || s.title.toLowerCase().includes(q));
-  const filteredTags = tagList.filter(t => !q || t.toLowerCase().includes(q));
-  const filteredStatuses = statusList.filter(s => !q || statusLabel(s, locale).toLowerCase().includes(q));
+  /** One block per category, ready to render (empty blocks are dropped). */
+  const groups = (() => {
+    const match = (value: string) => !q || value.toLowerCase().includes(q);
 
-  const hasActiveFilter = Boolean(activeGlobalFilter);
+    const labelFor = (category: FilterCategory): string => {
+      switch (category) {
+        case "context":
+          return tr.filterCategoryContext;
+        case "section":
+          return tr.filterCategorySection;
+        case "tag":
+          return tr.filterCategoryTag;
+        case "project":
+          return tr.filterCategoryProject;
+        case "status":
+          return tr.filterCategoryStatus || tr.status || "Status";
+      }
+    };
+
+    const optionsFor = (category: FilterCategory): Option[] => {
+      switch (category) {
+        case "context":
+          return contextList.filter(match).map((c) => ({ value: c, label: `@${c}`, dot: "bg-accent" }));
+        case "section":
+          return sectionList
+            .filter((s) => match(s.title))
+            .map((s) => ({ value: s.id, label: s.title, dot: "bg-muted" }));
+        case "tag":
+          return tagList.filter(match).map((t) => ({ value: t, label: `#${t}`, dot: "bg-amber-500" }));
+        case "project":
+          return projectList
+            .filter((p) => match(p.title))
+            .map((p) => ({ value: p.id, label: p.title, dot: "bg-sky-500" }));
+        case "status":
+          return statusList
+            .filter((s) => match(statusLabel(s, locale)))
+            .map((s) => ({ value: s, label: statusLabel(s, locale), dot: "bg-emerald-500" }));
+      }
+    };
+
+    return CATEGORIES.map((category) => {
+      const options = optionsFor(category);
+      return options.length ? { category, label: labelFor(category), options } : null;
+    }).filter((group): group is { category: FilterCategory; label: string; options: Option[] } =>
+      Boolean(group),
+    );
+  })();
+
+  /** Set (or unset, when already selected) the value of one category. */
+  function toggle(category: FilterCategory, value: string) {
+    const next: Filters = { ...filters };
+    if (next[category] === value) delete next[category];
+    else next[category] = value;
+    // `filters` wins over the legacy single-filter prefs on the next render.
+    updatePrefs({ filters: next, globalFilter: undefined, ctx: undefined });
+  }
+
+  function clearAll() {
+    updatePrefs({ filters: {}, globalFilter: undefined, ctx: undefined, sortMode: "default" });
+  }
+
+  const activeCount = CATEGORIES.filter((c) => Boolean(filters[c])).length;
+  const hasActiveFilter = activeCount > 0;
+  const hasActiveSort = sortMode !== "default";
+  const somethingActive = hasActiveFilter || hasActiveSort;
 
   return (
     <div
@@ -135,20 +221,18 @@ export default function FilterModal({
           </div>
           <div>
             <h2 className="text-xs font-bold text-ink">{tr.globalFilter || "Filter Tasks"}</h2>
-            <p className="text-[10px] text-muted">Select criteria to refine your view</p>
+            <p className="text-[10px] text-muted">{tr.filterModalHint}</p>
           </div>
         </div>
         <div className="flex items-center gap-1.5">
-          {hasActiveFilter && (
+          {somethingActive && (
             <button
               type="button"
-              onClick={() => {
-                updatePrefs({ globalFilter: undefined, ctx: undefined });
-              }}
+              onClick={clearAll}
               className="rounded-md bg-surface-2 px-2 py-1 text-[11px] font-medium text-ink hover:bg-accent hover:text-accent-contrast transition-colors"
-              title="Clear all active filters"
+              title={tr.filterClearAll}
             >
-              Clear all
+              {tr.filterClearAll}
             </button>
           )}
           <button
@@ -163,12 +247,12 @@ export default function FilterModal({
       </div>
 
       {/* Quick Search inside modal if lists are long */}
-      {(contextList.length + sectionList.length + tagList.length + statusList.length) > 6 && (
+      {(contextList.length + sectionList.length + tagList.length + statusList.length + projectList.length) > 6 && (
         <div className="relative">
           <input
             ref={searchInputRef}
             type="text"
-            placeholder="Search filters..."
+            placeholder={tr.filterSearch}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             className="w-full rounded-xl border border-line bg-surface-2 px-3 py-1.5 text-xs text-ink outline-none focus:border-accent placeholder:text-muted transition-colors"
@@ -185,166 +269,107 @@ export default function FilterModal({
       )}
 
       {/* Options Container with Custom Scrollbar */}
-      <div className="max-h-80 overflow-y-auto space-y-3.5 pr-1 text-xs">
-        {/* All Filters option */}
+      <div className="max-h-[26rem] overflow-y-auto space-y-3.5 pr-1 text-xs">
+        {/* No filter option */}
         <div>
           <button
             type="button"
             onClick={() => {
-              updatePrefs({ globalFilter: undefined, ctx: undefined });
+              updatePrefs({ filters: {}, globalFilter: undefined, ctx: undefined });
             }}
             className={`w-full flex items-center justify-between rounded-xl px-3 py-2 text-left font-medium transition-all ${
-              !activeGlobalFilter
+              !hasActiveFilter
                 ? "bg-accent text-accent-contrast shadow-sm"
                 : "bg-surface-2/50 text-ink hover:bg-surface-2"
             }`}
           >
             <span className="flex items-center gap-2">
-              <span className={`h-2 w-2 rounded-full ${!activeGlobalFilter ? "bg-accent-contrast" : "bg-muted"}`} />
-              {tr.allGlobalFilters || "All Tasks (No filter)"}
+              <span className={`h-2 w-2 rounded-full ${!hasActiveFilter ? "bg-accent-contrast" : "bg-muted"}`} />
+              {tr.allGlobalFilters}
             </span>
-            {!activeGlobalFilter && <span className="text-[10px] font-bold uppercase tracking-wider opacity-80">Active</span>}
+            {!hasActiveFilter && <span className="text-[10px] font-bold uppercase tracking-wider opacity-80">Active</span>}
           </button>
         </div>
 
-        {/* Contexts */}
-        {filteredContexts.length > 0 && (
-          <div className="space-y-1.5">
-            <div className="px-1 text-[10px] uppercase font-bold text-muted tracking-wider flex items-center justify-between">
-              <span>{tr.filterCategoryContext}</span>
-              <span className="text-[9px] text-muted/70 font-normal">{filteredContexts.length}</span>
+        {groups.map(({ category, label, options }) => {
+          const activeValue = filters[category];
+          return (
+            <div key={category} className="space-y-1.5">
+              <div className="px-1 text-[10px] uppercase font-bold text-muted tracking-wider flex items-center justify-between">
+                <span>{label}</span>
+                <span className="text-[9px] text-muted/70 font-normal">
+                  {activeValue ? `1 / ${options.length}` : options.length}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {options.map((option) => {
+                  const isActive = activeValue === option.value;
+                  return (
+                    <button
+                      key={`${category}:${option.value}`}
+                      type="button"
+                      onClick={() => toggle(category, option.value)}
+                      aria-pressed={isActive}
+                      className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all inline-flex items-center gap-1.5 border ${
+                        isActive
+                          ? "bg-accent text-accent-contrast border-accent shadow-sm font-semibold"
+                          : "bg-surface border-line text-ink hover:border-accent/50 hover:bg-surface-2"
+                      }`}
+                    >
+                      <span className={`h-1.5 w-1.5 rounded-full ${isActive ? "bg-accent-contrast" : option.dot}`} />
+                      <span className="max-w-[14rem] truncate">{option.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-            <div className="flex flex-wrap gap-1.5">
-              {filteredContexts.map((ctx) => {
-                const isActive = activeGlobalFilter === `context:${ctx}`;
-                return (
-                  <button
-                    key={`context:${ctx}`}
-                    type="button"
-                    onClick={() => {
-                      updatePrefs({ globalFilter: `context:${ctx}`, ctx: undefined });
-                    }}
-                    className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all inline-flex items-center gap-1.5 border ${
-                      isActive
-                        ? "bg-accent text-accent-contrast border-accent shadow-sm font-semibold"
-                        : "bg-surface border-line text-ink hover:border-accent/50 hover:bg-surface-2"
-                    }`}
-                  >
-                    <span className={`h-1.5 w-1.5 rounded-full ${isActive ? "bg-accent-contrast" : "bg-accent"}`} />
-                    <span>@{ctx}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
+          );
+        })}
 
-        {/* Sections */}
-        {filteredSections.length > 0 && (
-          <div className="space-y-1.5">
-            <div className="px-1 text-[10px] uppercase font-bold text-muted tracking-wider flex items-center justify-between">
-              <span>{tr.filterCategorySection}</span>
-              <span className="text-[9px] text-muted/70 font-normal">{filteredSections.length}</span>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {filteredSections.map((sec) => {
-                const isActive = activeGlobalFilter === `section:${sec.id}`;
-                return (
-                  <button
-                    key={`section:${sec.id}`}
-                    type="button"
-                    onClick={() => {
-                      updatePrefs({ globalFilter: `section:${sec.id}`, ctx: undefined });
-                    }}
-                    className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all inline-flex items-center gap-1.5 border ${
-                      isActive
-                        ? "bg-accent text-accent-contrast border-accent shadow-sm font-semibold"
-                        : "bg-surface border-line text-ink hover:border-accent/50 hover:bg-surface-2"
-                    }`}
-                  >
-                    <span className={`h-1.5 w-1.5 rounded-full ${isActive ? "bg-accent-contrast" : "bg-muted"}`} />
-                    <span>{sec.title}</span>
-                  </button>
-                );
-              })}
-            </div>
+        {/* Sort by due date */}
+        <div className="space-y-1.5 border-t border-line pt-3">
+          <div className="px-1 text-[10px] uppercase font-bold text-muted tracking-wider flex items-center justify-between">
+            <span>{tr.filterSort}</span>
+            {hasActiveSort ? (
+              <span className="text-[9px] font-semibold uppercase text-accent">{tr.filterActive}</span>
+            ) : null}
           </div>
-        )}
-
-        {/* Tags */}
-        {filteredTags.length > 0 && (
-          <div className="space-y-1.5">
-            <div className="px-1 text-[10px] uppercase font-bold text-muted tracking-wider flex items-center justify-between">
-              <span>{tr.filterCategoryTag}</span>
-              <span className="text-[9px] text-muted/70 font-normal">{filteredTags.length}</span>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {filteredTags.map((tag) => {
-                const isActive = activeGlobalFilter === `tag:${tag}`;
-                return (
-                  <button
-                    key={`tag:${tag}`}
-                    type="button"
-                    onClick={() => {
-                      updatePrefs({ globalFilter: `tag:${tag}`, ctx: undefined });
-                    }}
-                    className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all inline-flex items-center gap-1.5 border ${
-                      isActive
-                        ? "bg-accent text-accent-contrast border-accent shadow-sm font-semibold"
-                        : "bg-surface border-line text-ink hover:border-accent/50 hover:bg-surface-2"
-                    }`}
-                  >
-                    <span className={`h-1.5 w-1.5 rounded-full ${isActive ? "bg-accent-contrast" : "bg-amber-500"}`} />
-                    <span>#{tag}</span>
-                  </button>
-                );
-              })}
-            </div>
+          <div className="flex flex-wrap gap-1.5">
+            {SORTS.map(({ mode, key }) => {
+              const isActive = sortMode === mode;
+              return (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => updatePrefs({ sortMode: mode })}
+                  aria-pressed={isActive}
+                  className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all inline-flex items-center gap-1.5 border ${
+                    isActive
+                      ? "bg-accent text-accent-contrast border-accent shadow-sm font-semibold"
+                      : "bg-surface border-line text-ink hover:border-accent/50 hover:bg-surface-2"
+                  }`}
+                >
+                  <span className={`h-1.5 w-1.5 rounded-full ${isActive ? "bg-accent-contrast" : "bg-violet-500"}`} />
+                  <span>{tr[key]}</span>
+                </button>
+              );
+            })}
           </div>
-        )}
+          {hasActiveSort ? (
+            <p className="px-1 text-[10px] text-muted">{tr.sortDueHint}</p>
+          ) : null}
+        </div>
 
-        {/* Statuses */}
-        {filteredStatuses.length > 0 && (
-          <div className="space-y-1.5">
-            <div className="px-1 text-[10px] uppercase font-bold text-muted tracking-wider flex items-center justify-between">
-              <span>{tr.filterCategoryStatus || tr.status || "Status"}</span>
-              <span className="text-[9px] text-muted/70 font-normal">{filteredStatuses.length}</span>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {filteredStatuses.map((status) => {
-                const isActive = activeGlobalFilter === `status:${status}`;
-                return (
-                  <button
-                    key={`status:${status}`}
-                    type="button"
-                    onClick={() => {
-                      updatePrefs({ globalFilter: `status:${status}`, ctx: undefined });
-                    }}
-                    className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all inline-flex items-center gap-1.5 border ${
-                      isActive
-                        ? "bg-accent text-accent-contrast border-accent shadow-sm font-semibold"
-                        : "bg-surface border-line text-ink hover:border-accent/50 hover:bg-surface-2"
-                    }`}
-                  >
-                    <span className={`h-1.5 w-1.5 rounded-full ${isActive ? "bg-accent-contrast" : "bg-emerald-500"}`} />
-                    <span>{statusLabel(status, locale)}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {filteredContexts.length === 0 && filteredSections.length === 0 && filteredTags.length === 0 && filteredStatuses.length === 0 && (
+        {groups.length === 0 && (
           <div className="py-6 text-center text-xs text-muted">
-            No matching filters found.
+            {tr.filterNoMatch}
           </div>
         )}
       </div>
 
       {/* Footer hint */}
       <div className="border-t border-line pt-2 text-center text-[10px] text-muted">
-        Click any filter badge to apply instantly
+        {tr.filterFooterHint}
       </div>
     </div>
   );

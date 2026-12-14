@@ -1,19 +1,25 @@
 "use client";
 
-import { presentStatuses, statusToneVar, tasksInStatus, groupProgress, showGroupProgress } from "@lib/derive";
+import { compareTasksInList, presentStatuses, showGroupProgress, sortWithMode, statusToneVar, tasksInStatus, groupProgress } from "@lib/derive";
 import { statusLabel, type ResolvedLocale } from "@lib/i18n";
-import type { Task } from "@lib/types";
+import type { SortMode, Task } from "@lib/types";
 import { EmptyState, ProgressBar, TaskCard } from "./ui";
 
 export default function BoardView({
   tasks,
   locale,
+  sortMode = "default",
+  nowMs = 0,
   showProgress = true,
   showReferenceProgress = true,
   onOpenTask,
 }: {
   tasks: Task[];
   locale: ResolvedLocale;
+  /** Global ordering chosen in the filter menu (`default` | `dueAsc` | `dueDesc`). */
+  sortMode?: SortMode;
+  /** Payload clock — a past due date is only highlighted when it is known. */
+  nowMs?: number;
   showProgress?: boolean;
   /** Also draw bars on tasks with status `reference`. */
   showReferenceProgress?: boolean;
@@ -30,7 +36,7 @@ export default function BoardView({
   return (
     <div className="flex min-h-0 flex-1 gap-3 overflow-x-auto pb-2 sm:gap-4">
       {statuses.map((status) => {
-        const items = tasksInStatus(tasks, status);
+        const items = sortWithMode(tasksInStatus(tasks, status), sortMode, compareTasksInList);
         const avg = groupProgress(items);
         const tone = statusToneVar(status);
 
@@ -68,6 +74,7 @@ export default function BoardView({
                     key={task.id}
                     task={task}
                     locale={locale}
+                    nowMs={nowMs}
                     showProgress={showProgress}
                     showReferenceProgress={showReferenceProgress}
                     onOpen={onOpenTask ? () => onOpenTask(task) : undefined}
