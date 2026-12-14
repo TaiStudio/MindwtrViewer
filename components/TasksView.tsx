@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 
 import { allTags, compareTasksInList, presentStatuses } from "@lib/derive";
 import { fmt, formatDate, statusLabel, type ResolvedLocale } from "@lib/i18n";
+import { updatePrefs, usePrefs } from "@lib/prefs";
 import type { Task } from "@lib/types";
 import { EmptyState, ProgressBar, StatusPill, Tag } from "./ui";
 
@@ -18,9 +19,10 @@ export default function TasksView({
   onOpenTask?: (task: Task) => void;
 }) {
   const tr = locale.dict;
-  const [query, setQuery] = useState("");
-  const [status, setStatus] = useState("all");
-  const [tag, setTag] = useState("all");
+  const prefs = usePrefs();
+  const query = prefs.searchQuery ?? "";
+  const status = prefs.statusFilter ?? "all";
+  const tag = prefs.tagFilter ?? "all";
 
   const statuses = useMemo(() => presentStatuses(tasks), [tasks]);
   const tags = useMemo(() => allTags(tasks), [tasks]);
@@ -49,58 +51,25 @@ export default function TasksView({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      {/* filters — outside the scroll region */}
-      <div className="card flex shrink-0 flex-wrap items-center gap-2 rounded-2xl p-3">
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={tr.search}
-          className="min-w-[200px] flex-1 rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-ink outline-none placeholder:text-muted focus:border-accent"
-        />
-
-        <select
-          value={status}
-          onChange={(e) => setStatus(e.target.value)}
-          className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-ink outline-none focus:border-accent"
-        >
-          <option value="all">{tr.allStatuses}</option>
-          {statuses.map((s) => (
-            <option key={s} value={s}>
-              {statusLabel(s, locale)}
-            </option>
-          ))}
-        </select>
-
-        <select
-          value={tag}
-          onChange={(e) => setTag(e.target.value)}
-          className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-ink outline-none focus:border-accent"
-        >
-          <option value="all">{tr.allTags}</option>
-          {tags.map((tg) => (
-            <option key={tg} value={tg}>
-              {tg}
-            </option>
-          ))}
-        </select>
-
-        <span className="tnum ml-auto text-xs text-muted">
-          {tr.showing} {filtered.length} {tr.of} {tasks.length}
-        </span>
-
-        {hasFilters ? (
+      {hasFilters ? (
+        <div className="card flex shrink-0 items-center justify-between gap-2 rounded-2xl px-4 py-2.5 text-xs text-muted">
+          <span>
+            {tr.showing} {filtered.length} {tr.of} {tasks.length}
+          </span>
           <button
-            onClick={() => {
-              setQuery("");
-              setStatus("all");
-              setTag("all");
-            }}
-            className="rounded-lg border border-line px-3 py-2 text-xs text-muted transition-colors hover:bg-surface-2 hover:text-ink"
+            onClick={() =>
+              updatePrefs({
+                searchQuery: "",
+                statusFilter: "all",
+                tagFilter: "all",
+              })
+            }
+            className="rounded-lg border border-line px-3 py-1.5 transition-colors hover:bg-surface-2 hover:text-ink"
           >
             {tr.clearFilters}
           </button>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
 
       {/* task list — the only thing that scrolls */}
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">

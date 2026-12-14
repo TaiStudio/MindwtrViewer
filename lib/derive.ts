@@ -357,10 +357,24 @@ export function applyVisibility(
   });
 }
 
-/** Keep only the tasks carrying `context` (`null`/`""` = no filtering). */
-export function filterByContext(tasks: Task[], context: string | null): Task[] {
-  if (!context) return tasks;
-  return tasks.filter((t) => t.contexts.includes(context));
+/** Keep only the tasks matching the global filter (`null`/`""` = no filtering). Format: "category:value" or legacy context string for backward compatibility */
+export function filterByGlobal(tasks: Task[], globalFilter: string | null): Task[] {
+  if (!globalFilter) return tasks;
+  if (!globalFilter.includes(":")) {
+    // Backward compatibility or direct context token
+    return tasks.filter((t) => t.contexts.includes(globalFilter));
+  }
+  const [category, value] = globalFilter.split(":", 2);
+  if (category === "context") {
+    return tasks.filter((t) => t.contexts.includes(value));
+  }
+  if (category === "section") {
+    return tasks.filter((t) => t.sectionId === value);
+  }
+  if (category === "tag") {
+    return tasks.filter((t) => t.tags.includes(value));
+  }
+  return tasks;
 }
 
 /* ------------------------------------------------------------------ */

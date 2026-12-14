@@ -17,6 +17,11 @@ const en: Locale = {
 
     contextFilter: "Context",
     allContexts: "All contexts",
+    globalFilter: "Global filter",
+    allGlobalFilters: "All categories",
+    filterCategoryContext: "Contexts",
+    filterCategorySection: "Sections",
+    filterCategoryTag: "Tags",
 
     refTasks: "References",
     refAreas: "Areas",
@@ -39,7 +44,10 @@ const en: Locale = {
     lastUpdate: "Updated",
     refresh: "Refresh",
     refreshing: "Refreshing…",
-    autoRefresh: "Auto-refresh",
+    settings: "Settings",
+    settingsTitle: "Preferences & Settings",
+    settingsHint: "Configure language, theme, filters and display options.",
+    showReferenceProgress: "Reference progress bars",
     language: "Language",
     theme: "Theme",
     loading: "Loading…",

@@ -10,7 +10,16 @@ import type { ViewId } from "./types";
  * `ThemeId` unions of `data/config.ts` (an unknown value simply falls back to
  * a discovered locale / theme at render time).
  */
-export type Prefs = { lang?: string; theme?: string; view?: ViewId; ctx?: string };
+export type Prefs = {
+  lang?: string;
+  theme?: string;
+  view?: ViewId;
+  ctx?: string;
+  globalFilter?: string;
+  searchQuery?: string;
+  statusFilter?: string;
+  tagFilter?: string;
+};
 
 const STORAGE_KEY = "mindwtr-viewer-prefs";
 const EMPTY: Prefs = {};

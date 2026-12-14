@@ -291,6 +291,8 @@ export interface AppConfig {
   seo: SeoConfig;
   /** Presentation of the "Références" tab — see `ReferencesConfig`. */
   references: ReferencesConfig;
+  /** Show progress bars on reference cards (default: true). */
+  showReferenceProgress: boolean;
   /** Hide tasks carrying `deletedAt` (default: show them, as before). */
   hideDeleted: boolean;
   /** Hide tasks carrying `archivedAt`. */

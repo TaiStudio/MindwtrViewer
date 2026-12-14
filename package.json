@@ -2,6 +2,7 @@
   "name": "mindwtrviewer",
   "version": "26.11.3",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

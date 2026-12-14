@@ -18,6 +18,11 @@ export interface Dictionary {
   /* context filter (header) */
   contextFilter: string;
   allContexts: string;
+  globalFilter: string;
+  allGlobalFilters: string;
+  filterCategoryContext: string;
+  filterCategorySection: string;
+  filterCategoryTag: string;
 
   /* references tab */
   refTasks: string;
@@ -44,6 +49,10 @@ export interface Dictionary {
   refresh: string;
   refreshing: string;
   autoRefresh: string;
+  settings: string;
+  settingsTitle: string;
+  settingsHint: string;
+  showReferenceProgress: string;
   language: string;
   theme: string;
   loading: string;

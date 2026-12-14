@@ -47,11 +47,13 @@ function Row({
   hint,
   color,
   stat,
+  showProgress = true,
 }: {
   name: string;
   hint?: string;
   color?: string | null;
   stat: Stats;
+  showProgress?: boolean;
 }) {
   return (
     <li className="rounded-xl border border-line bg-surface-2/50 px-3 py-2">
@@ -70,7 +72,7 @@ function Row({
           {stat.count}
         </span>
       </div>
-      {stat.count ? (
+      {stat.count && showProgress ? (
         <div className="mt-1.5">
           <ProgressBar value={stat.progress} height="h-1" />
         </div>
@@ -88,6 +90,7 @@ export default function ReferencesView({
   activeContext,
   onSelectContext,
   onOpenTask,
+  showProgress = true,
 }: {
   /** Tasks after the global context filter — drives every count. */
   tasks: Task[];
@@ -101,6 +104,7 @@ export default function ReferencesView({
   onSelectContext: (context: string | null) => void;
   /** Opens the task modal. */
   onOpenTask?: (task: Task) => void;
+  showProgress?: boolean;
 }) {
   const tr = locale.dict;
 
@@ -252,8 +256,7 @@ export default function ReferencesView({
     areas.length ||
     people.length ||
     shownProjects.length ||
-    sections.length ||
-    contextTokens.length;
+    sections.length;
 
   if (!hasAnything) {
     return (
@@ -268,51 +271,6 @@ export default function ReferencesView({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      {/* ------------------------- contexts (fixed top) ------------------------- */}
-      {showContexts && contextTokens.length ? (
-        <section className="card shrink-0 rounded-2xl p-4">
-          <header className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-            <h3 className="text-sm font-semibold text-ink">
-              {groupLabel("contexts", tr.refContexts)}
-            </h3>
-            <span className="text-[11px] text-muted">{tr.contextFilter}</span>
-          </header>
-
-          <div className="flex flex-wrap gap-1.5">
-            <button
-              onClick={() => onSelectContext(null)}
-              className={`rounded-full border px-3 py-1 text-[11px] font-medium transition-colors ${
-                activeContext
-                  ? "border-line text-muted hover:text-ink"
-                  : "border-accent bg-accent text-accent-contrast"
-              }`}
-            >
-              {tr.allContexts}
-            </button>
-
-            {contextTokens.map((ctx) => {
-              const active = activeContext === ctx;
-              const n = contextCounts.get(ctx) ?? 0;
-              return (
-                <button
-                  key={ctx}
-                  onClick={() => onSelectContext(active ? null : ctx)}
-                  title={`${ctx} — ${n}`}
-                  className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-medium transition-colors ${
-                    active
-                      ? "border-accent bg-accent text-accent-contrast"
-                      : "border-line text-muted hover:border-accent hover:text-ink"
-                  }`}
-                >
-                  {ctx}
-                  <span className="tnum opacity-70">{n}</span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      ) : null}
-
       {/* everything else scrolls */}
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain">
       {/* -------------------- reference entries -------------------- */}
@@ -355,20 +313,24 @@ export default function ReferencesView({
                     <span className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-2 text-[10px] text-muted">
                       {project ? <span className="truncate">{project}</span> : null}
                       {images ? <span>🖼 {images}</span> : null}
+                    {showProgress ? (
                       <span className="tnum ml-auto">{Math.round(task.progress * 100)}%</span>
+                    ) : null}
                     </span>
 
-                    <span className="mt-1.5">
-                      <ProgressBar
-                        value={task.progress}
-                        tone={
-                          task.progress >= 1
-                            ? "var(--c-success)"
-                            : statusToneVar(task.status)
-                        }
-                        height="h-1"
-                      />
-                    </span>
+                    {showProgress ? (
+                      <span className="mt-1.5">
+                        <ProgressBar
+                          value={task.progress}
+                          tone={
+                            task.progress >= 1
+                              ? "var(--c-success)"
+                              : statusToneVar(task.status)
+                          }
+                          height="h-1"
+                        />
+                      </span>
+                    ) : null}
                   </button>
                 </li>
               );
@@ -389,6 +351,7 @@ export default function ReferencesView({
                     name={area.name}
                     color={area.color}
                     stat={stats(byArea.get(area.id) ?? [])}
+                    showProgress={showProgress}
                   />
                 ))}
               </ul>
@@ -404,6 +367,7 @@ export default function ReferencesView({
                     key={person.id}
                     name={person.name}
                     stat={stats(byPerson.get(person.name.toLowerCase()) ?? [])}
+                    showProgress={showProgress}
                   />
                 ))}
               </ul>
@@ -442,7 +406,7 @@ export default function ReferencesView({
                     {project.status ? <span>· {project.status}</span> : null}
                   </div>
 
-                  {items.length ? (
+                  {items.length && showProgress ? (
                     <div className="mt-2">
                       <ProgressBar value={stats(items).progress} height="h-1" />
                     </div>
@@ -492,6 +456,7 @@ export default function ReferencesView({
                       key={section.id}
                       name={section.title}
                       stat={stats(bySection.get(section.id) ?? [])}
+                      showProgress={showProgress}
                     />
                   ))}
                 </ul>

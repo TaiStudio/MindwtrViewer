@@ -16,6 +16,11 @@ const fr: Locale = {
 
     contextFilter: "Contexte",
     allContexts: "Tous les contextes",
+    globalFilter: "Filtre global",
+    allGlobalFilters: "Toutes les catégories",
+    filterCategoryContext: "Contextes",
+    filterCategorySection: "Sections",
+    filterCategoryTag: "Étiquettes",
 
     refTasks: "Références",
     refAreas: "Domaines",
@@ -38,7 +43,10 @@ const fr: Locale = {
     lastUpdate: "Mise à jour",
     refresh: "Actualiser",
     refreshing: "Actualisation…",
-    autoRefresh: "Actualisation auto",
+    settings: "Paramètres",
+    settingsTitle: "Préférences & Paramètres",
+    settingsHint: "Configurez la langue, le thème et les options d'affichage.",
+    showReferenceProgress: "Barres de progression des références",
     language: "Langue",
     theme: "Thème",
     loading: "Chargement…",
