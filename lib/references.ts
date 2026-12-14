@@ -6,6 +6,7 @@ import type {
   ReferenceGroupId,
   ReferencesConfig,
   SectionRef,
+  Task,
 } from "./types";
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {
@@ -140,6 +141,64 @@ export function mergeContexts(
   const set = new Set(taxonomy);
   for (const t of used) if (t) set.add(t);
   return [...set].sort((a, b) => a.localeCompare(b));
+}
+
+/* ------------------------------------------------------------------ */
+/* Filter menu lists                                                   */
+/* ------------------------------------------------------------------ */
+
+/** Label used when tasks.json carries no name for an id. */
+function shortId(id: string): string {
+  return id.length > 8 ? `${id.slice(0, 8)}…` : id;
+}
+
+/**
+ * Projects offered by the filter menu: the declared `projects` array first,
+ * then — when tasks.json has none — every `projectId` a task actually carries,
+ * labelled with a shortened id so the filter stays usable. Most frequent first.
+ */
+export function filterableProjects(declared: ProjectRef[], tasks: Task[]): ProjectRef[] {
+  const known = new Set(declared.map((p) => p.id));
+  const counts = new Map<string, number>();
+  for (const task of tasks) {
+    const id = task.projectId;
+    if (!id || known.has(id)) continue;
+    counts.set(id, (counts.get(id) ?? 0) + 1);
+  }
+  if (!counts.size) return declared;
+  const extra = [...counts.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([id], index): ProjectRef => ({
+      id,
+      title: shortId(id),
+      areaId: null,
+      areaTitle: null,
+      color: null,
+      status: null,
+      order: declared.length + index,
+    }));
+  return [...declared, ...extra];
+}
+
+/** Same rule as {@link filterableProjects}, for sections. */
+export function filterableSections(declared: SectionRef[], tasks: Task[]): SectionRef[] {
+  const known = new Set(declared.map((s) => s.id));
+  const counts = new Map<string, number>();
+  for (const task of tasks) {
+    const id = task.sectionId;
+    if (!id || known.has(id)) continue;
+    counts.set(id, (counts.get(id) ?? 0) + 1);
+  }
+  if (!counts.size) return declared;
+  const extra = [...counts.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([id], index): SectionRef => ({
+      id,
+      title: shortId(id),
+      projectId: null,
+      order: declared.length + index,
+    }));
+  return [...declared, ...extra];
 }
 
 /* ------------------------------------------------------------------ */

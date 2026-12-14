@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { updatePrefs } from "@lib/prefs";
 import { statusLabel, type ResolvedLocale } from "@lib/i18n";
 import type {
@@ -36,10 +36,11 @@ export default function FilterModal({
   tagList,
   statusList,
   projectList,
+  derivedIds = false,
   onClose,
 }: {
   locale: ResolvedLocale;
-  /** Active filters, one value per category. */
+  /** Active filters — several values per category (OR inside, AND across). */
   filters: Filters;
   sortMode: SortMode;
   contextList: string[];
@@ -47,24 +48,34 @@ export default function FilterModal({
   tagList: string[];
   statusList: string[];
   projectList: ProjectRef[];
+  /** Some project/section labels come from task ids (tasks.json has no names). */
+  derivedIds?: boolean;
   onClose: () => void;
 }) {
   const tr = locale.dict;
   const menuRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const [coords, setCoords] = useState<{ top: number; right: number } | null>(null);
+  const [coords, setCoords] = useState<{ top: number; right?: number; left?: number } | null>(null);
   const [query, setQuery] = useState("");
 
-  // Position relative to the filter button if possible, or fallback
+  // Position relative to the filter button if possible, or fallback.
+  // The menu is anchored to the button but clamped to the viewport so it can
+  // never hang off the left edge when the header wraps.
   useEffect(() => {
     function updatePosition() {
       const btn = document.querySelector('[aria-label="' + (tr.globalFilter || "Filter") + '"][aria-haspopup="dialog"]') || document.querySelector('button[aria-haspopup="dialog"]');
+      const width = menuRef.current?.offsetWidth || 384;
       if (btn) {
         const rect = btn.getBoundingClientRect();
-        setCoords({
-          top: rect.bottom + 10,
-          right: Math.max(16, window.innerWidth - rect.right),
-        });
+        const top = rect.bottom + 10;
+        if (rect.right - width >= 16) {
+          setCoords({ top, right: Math.max(16, window.innerWidth - rect.right) });
+        } else {
+          setCoords({
+            top,
+            left: Math.min(Math.max(16, rect.left), Math.max(16, window.innerWidth - width - 16)),
+          });
+        }
       } else {
         setCoords({
           top: 70,
@@ -132,7 +143,14 @@ export default function FilterModal({
     };
   }, [onClose]);
 
-  const style = coords ? { top: `${coords.top}px`, right: `${coords.right}px` } : { top: '70px', right: '200px' };
+  const style: CSSProperties = coords
+    ? {
+        top: `${coords.top}px`,
+        ...(coords.left !== undefined
+          ? { left: `${coords.left}px` }
+          : { right: `${coords.right ?? 200}px` }),
+      }
+    : { top: "70px", right: "200px" };
 
   const q = query.toLowerCase().trim();
 
@@ -158,7 +176,7 @@ export default function FilterModal({
     const optionsFor = (category: FilterCategory): Option[] => {
       switch (category) {
         case "context":
-          return contextList.filter(match).map((c) => ({ value: c, label: `@${c}`, dot: "bg-accent" }));
+          return contextList.filter(match).map((c) => ({ value: c, label: `${c}`, dot: "bg-accent" }));
         case "section":
           return sectionList
             .filter((s) => match(s.title))
@@ -184,12 +202,23 @@ export default function FilterModal({
     );
   })();
 
-  /** Set (or unset, when already selected) the value of one category. */
+  /** Toggle one value inside a category: several can be selected at once (OR). */
   function toggle(category: FilterCategory, value: string) {
+    const current = filters[category] ?? [];
+    const selected = current.includes(value)
+      ? current.filter((item) => item !== value)
+      : [...current, value];
     const next: Filters = { ...filters };
-    if (next[category] === value) delete next[category];
-    else next[category] = value;
+    if (selected.length) next[category] = selected;
+    else delete next[category];
     // `filters` wins over the legacy single-filter prefs on the next render.
+    updatePrefs({ filters: next, globalFilter: undefined, ctx: undefined });
+  }
+
+  /** Drop every value of one category, keeping the others. */
+  function clearCategory(category: FilterCategory) {
+    const next: Filters = { ...filters };
+    delete next[category];
     updatePrefs({ filters: next, globalFilter: undefined, ctx: undefined });
   }
 
@@ -197,7 +226,11 @@ export default function FilterModal({
     updatePrefs({ filters: {}, globalFilter: undefined, ctx: undefined, sortMode: "default" });
   }
 
-  const activeCount = CATEGORIES.filter((c) => Boolean(filters[c])).length;
+  /** Number of selected values (the badge on the filter button). */
+  const activeCount = CATEGORIES.reduce(
+    (total, category) => total + (filters[category]?.length ?? 0),
+    0,
+  );
   const hasActiveFilter = activeCount > 0;
   const hasActiveSort = sortMode !== "default";
   const somethingActive = hasActiveFilter || hasActiveSort;
@@ -270,6 +303,11 @@ export default function FilterModal({
 
       {/* Options Container with Custom Scrollbar */}
       <div className="max-h-[26rem] overflow-y-auto space-y-3.5 pr-1 text-xs">
+        {derivedIds ? (
+          <p className="rounded-lg bg-surface-2/60 px-2 py-1.5 text-[10px] leading-relaxed text-muted">
+            {tr.filterDerivedIds}
+          </p>
+        ) : null}
         {/* No filter option */}
         <div>
           <button
@@ -292,18 +330,35 @@ export default function FilterModal({
         </div>
 
         {groups.map(({ category, label, options }) => {
-          const activeValue = filters[category];
+          const activeValues = filters[category] ?? [];
           return (
             <div key={category} className="space-y-1.5">
               <div className="px-1 text-[10px] uppercase font-bold text-muted tracking-wider flex items-center justify-between">
                 <span>{label}</span>
-                <span className="text-[9px] text-muted/70 font-normal">
-                  {activeValue ? `1 / ${options.length}` : options.length}
+                <span className="flex items-center gap-1.5">
+                  <span
+                    className={`text-[9px] font-normal ${
+                      activeValues.length ? "font-semibold text-accent" : "text-muted/70"
+                    }`}
+                  >
+                    {activeValues.length ? `${activeValues.length} / ${options.length}` : options.length}
+                  </span>
+                  {activeValues.length ? (
+                    <button
+                      type="button"
+                      onClick={() => clearCategory(category)}
+                      className="rounded p-0.5 text-[10px] leading-none text-muted hover:bg-surface-2 hover:text-ink transition-colors"
+                      aria-label={`${tr.clearFilters} — ${label}`}
+                      title={`${tr.clearFilters} — ${label}`}
+                    >
+                      ✕
+                    </button>
+                  ) : null}
                 </span>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {options.map((option) => {
-                  const isActive = activeValue === option.value;
+                  const isActive = activeValues.includes(option.value);
                   return (
                     <button
                       key={`${category}:${option.value}`}
@@ -318,6 +373,7 @@ export default function FilterModal({
                     >
                       <span className={`h-1.5 w-1.5 rounded-full ${isActive ? "bg-accent-contrast" : option.dot}`} />
                       <span className="max-w-[14rem] truncate">{option.label}</span>
+                      {isActive ? <span className="text-[10px] font-bold">✓</span> : null}
                     </button>
                   );
                 })}

@@ -372,10 +372,11 @@ export type CalendarDateField = "createdAt" | "updatedAt" | "dueDate";
 export type FilterCategory = "context" | "section" | "tag" | "project" | "status";
 
 /**
- * The active global filters: at most one value per category, every present
- * category must match (AND). Absent key = category not filtered.
+ * The active global filters: several values per category (OR inside a
+ * category), every present category must match (AND across categories).
+ * Absent key (or empty array) = category not filtered.
  */
-export type Filters = Partial<Record<FilterCategory, string>>;
+export type Filters = Partial<Record<FilterCategory, string[]>>;
 
 /** Ordering chosen in the global filter menu. */
 export type SortMode = "default" | "dueAsc" | "dueDesc";

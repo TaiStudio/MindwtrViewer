@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { allTags, applyFilters, filtersFromLegacy, overallProgress, presentStatuses, reviveDates } from "@lib/derive";
+import { allTags, applyFilters, filtersFromLegacy, normalizeFilters, overallProgress, presentStatuses, reviveDates } from "@lib/derive";
 import { DEFAULT_CONFIG } from "@lib/defaults";
 import { formatClock, formatDateTime, localized, type ResolvedLocale } from "@lib/i18n";
 import { updatePrefs, usePrefs } from "@lib/prefs";
-import type { AppConfig, DataSet, Filters, ReferenceData, SortMode, Task, ViewId } from "@lib/types";
+import { filterableProjects, filterableSections } from "@lib/references";
+import type { AppConfig, DataSet, FilterCategory, Filters, ReferenceData, SortMode, Task, ViewId } from "@lib/types";
 import BoardView from "./BoardView";
 import CalendarView from "./CalendarView";
 import ReferencesView from "./ReferencesView";
@@ -127,25 +128,41 @@ export default function Viewer({ initialData }: { initialData: DataSet }) {
   // Looked up in `allTasks` so the modal survives a filter change.
   const selectedTask = allTasks.find((t) => t.id === openTaskId) ?? null;
 
-  // Global filters (localStorage) — one value per category, applied to every
-  // view across all tabs. `filters` is the current shape; `globalFilter`/`ctx`
-  // are read once as a fallback for prefs saved by the previous menu.
+  // Global filters (localStorage) — several values per category, applied to
+  // every view across all tabs. `filters` is the current shape (arrays);
+  // `normalizeFilters` also accepts the single-string prefs of the previous
+  // menu, and `globalFilter`/`ctx` are the legacy fallback before that.
   const filters: Filters = useMemo(
-    () => prefs.filters ?? filtersFromLegacy(prefs.globalFilter, prefs.ctx) ?? {},
+    () =>
+      normalizeFilters(prefs.filters) ??
+      filtersFromLegacy(prefs.globalFilter, prefs.ctx) ??
+      {},
     [prefs.filters, prefs.globalFilter, prefs.ctx],
   );
   const sortMode: SortMode = prefs.sortMode ?? "default";
   const tasks = useMemo(() => applyFilters(allTasks, filters), [allTasks, filters]);
 
-  const sectionList = references.sections;
-  const projectList = references.projects;
+  // Sections / projects: declared lists first, ids carried by the tasks as a
+  // fallback so the menu still filters when tasks.json has no names.
+  const sectionList = useMemo(
+    () => filterableSections(references.sections, allTasks),
+    [references.sections, allTasks],
+  );
+  const projectList = useMemo(
+    () => filterableProjects(references.projects, allTasks),
+    [references.projects, allTasks],
+  );
+  const derivedIds =
+    sectionList.length > references.sections.length ||
+    projectList.length > references.projects.length;
   const tagList = useMemo(() => allTags(allTasks), [allTasks]);
   const statusList = useMemo(() => presentStatuses(allTasks), [allTasks]);
 
-  /** Number of categories with a value, and whether the menu holds anything non-default. */
-  const activeFilterCount = (Object.keys(filters) as (keyof Filters)[]).filter(
-    (key) => Boolean(filters[key]),
-  ).length;
+  /** Total number of selected values — several can be picked per category. */
+  const activeFilterCount = (Object.keys(filters) as FilterCategory[]).reduce(
+    (total, key) => total + (filters[key]?.length ?? 0),
+    0,
+  );
   const filterMenuActive = activeFilterCount > 0 || sortMode !== "default";
 
   const tr = locale.dict;
@@ -232,6 +249,7 @@ export default function Viewer({ initialData }: { initialData: DataSet }) {
                   tagList={tagList}
                   statusList={statusList}
                   projectList={projectList}
+                  derivedIds={derivedIds}
                   onClose={() => setFilterOpen(false)}
                 />
               ) : null}

@@ -30,6 +30,7 @@ export interface Dictionary {
   filterClearAll: string;
   filterNoMatch: string;
   filterFooterHint: string;
+  filterDerivedIds: string;
   filterActive: string;
   filterSort: string;
   sortDefault: string;

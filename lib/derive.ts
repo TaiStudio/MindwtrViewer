@@ -388,30 +388,57 @@ export function applyVisibility(
   });
 }
 
-/** Keep only the tasks matching the active filters (every present category must match). */
+/**
+ * Keep only the tasks matching the active filters: several values can be
+ * picked in the same category (**OR** — any of them matches), and every
+ * present category must match (**AND**).
+ */
 export function applyFilters(tasks: Task[], filters: Filters | null | undefined): Task[] {
   if (!filters) return tasks;
   const active = (Object.keys(filters) as FilterCategory[]).filter(
-    (key) => Boolean(filters[key]),
+    (key) => Boolean(filters[key]?.length),
   );
   if (!active.length) return tasks;
   return tasks.filter((task) =>
     active.every((category) => {
-      const value = filters[category] as string;
+      const values = filters[category] as string[];
       switch (category) {
         case "context":
-          return task.contexts.includes(value);
+          return values.some((value) => task.contexts.includes(value));
         case "section":
-          return task.sectionId === value;
+          return Boolean(task.sectionId) && values.includes(task.sectionId as string);
         case "tag":
-          return task.tags.includes(value);
+          return values.some((value) => task.tags.includes(value));
         case "project":
-          return task.projectId === value;
+          return Boolean(task.projectId) && values.includes(task.projectId as string);
         case "status":
-          return task.status === value;
+          return values.includes(task.status);
       }
     }),
   );
+}
+
+/**
+ * Read the filters out of localStorage. The current shape holds one **array**
+ * per category; the previous single-select menu stored a plain string — both
+ * are accepted so a bookmarked prefs object keeps working. Returns `null`
+ * when there is nothing stored.
+ */
+export function normalizeFilters(raw: unknown): Filters | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const source = raw as Record<string, unknown>;
+  const out: Filters = {};
+  for (const category of Object.keys(source) as FilterCategory[]) {
+    const value = source[category];
+    const list =
+      typeof value === "string"
+        ? [value]
+        : Array.isArray(value)
+          ? value.filter((item): item is string => typeof item === "string" && Boolean(item))
+          : [];
+    if (list.length) out[category] = [...new Set(list)];
+  }
+  return out;
 }
 
 /**
@@ -425,11 +452,11 @@ export function filtersFromLegacy(
 ): Filters | null {
   const legacy = globalFilter ?? (ctx ? `context:${ctx}` : undefined);
   if (!legacy) return null;
-  if (!legacy.includes(":")) return { context: legacy };
+  if (!legacy.includes(":")) return { context: [legacy] };
   const [category, value] = legacy.split(":", 2);
   const known: FilterCategory[] = ["context", "section", "tag", "project", "status"];
   if (!value || !known.includes(category as FilterCategory)) return null;
-  return { [category as FilterCategory]: value } as Filters;
+  return { [category as FilterCategory]: [value] } as Filters;
 }
 
 /* ------------------------------------------------------------------ */
