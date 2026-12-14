@@ -21,6 +21,7 @@ const fr: Locale = {
     filterCategoryContext: "Contextes",
     filterCategorySection: "Sections",
     filterCategoryTag: "Étiquettes",
+    filterCategoryStatus: "Statut",
 
     refTasks: "Références",
     refAreas: "Domaines",

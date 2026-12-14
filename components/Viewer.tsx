@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { allTags, filterByGlobal, overallProgress, reviveDates } from "@lib/derive";
+import { allTags, filterByGlobal, overallProgress, presentStatuses, reviveDates } from "@lib/derive";
 import { DEFAULT_CONFIG } from "@lib/defaults";
 import { formatClock, formatDateTime, localized, type ResolvedLocale } from "@lib/i18n";
 import { updatePrefs, usePrefs } from "@lib/prefs";
@@ -12,6 +12,7 @@ import CalendarView from "./CalendarView";
 import ReferencesView from "./ReferencesView";
 import RoadmapView from "./RoadmapView";
 import SettingsModal from "./SettingsModal";
+import FilterModal from "./FilterModal";
 import TaskModal from "./TaskModal";
 import TasksView from "./TasksView";
 import { ProgressBar, Ring } from "./ui";
@@ -101,6 +102,7 @@ export default function Viewer({ initialData }: { initialData: DataSet }) {
   );
 
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(false);
 
   // apply theme colours + language to the document
   useEffect(() => {
@@ -131,6 +133,7 @@ export default function Viewer({ initialData }: { initialData: DataSet }) {
 
   const sectionList = references.sections;
   const tagList = useMemo(() => allTags(allTasks), [allTasks]);
+  const statusList = useMemo(() => presentStatuses(allTasks), [allTasks]);
 
   const tr = locale.dict;
   const progress = overallProgress(tasks);
@@ -181,90 +184,36 @@ export default function Viewer({ initialData }: { initialData: DataSet }) {
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Filter button directly to the left of the search bar, with a filter dropdown menu containing context, section, tag categories */}
-            <div className="relative group">
+            <div className="relative">
               <button
                 type="button"
-                className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition-colors ${
+                onClick={() => setFilterOpen(!filterOpen)}
+                aria-haspopup="dialog"
+                aria-expanded={filterOpen}
+                aria-label={tr.globalFilter || "Filter"}
+                className={`flex items-center justify-center rounded-lg border p-2 text-xs transition-colors ${
                   activeGlobalFilter
                     ? "border-accent bg-accent-soft text-ink"
                     : "border-line bg-surface text-ink hover:border-accent"
                 }`}
                 title={tr.globalFilter}
               >
-                <span>⚙</span> {/* Or filter icon */}
-                <span>{activeGlobalFilter ? activeGlobalFilter.split(":")[1] || activeGlobalFilter : (tr.globalFilter || "Filter")}</span>
+                <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+                </svg>
               </button>
-              <div className="absolute right-0 mt-1 hidden w-56 rounded-xl border border-line bg-surface p-2 shadow-lg group-hover:block z-50">
-                <div className="mb-1 px-2 py-1 text-[11px] font-semibold text-muted">
-                  {tr.globalFilter || "Filter Category"}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => updatePrefs({ globalFilter: undefined, ctx: undefined })}
-                  className={`w-full rounded-md px-2 py-1.5 text-left text-xs transition-colors hover:bg-surface-2 ${
-                    !activeGlobalFilter ? "font-bold text-accent" : "text-ink"
-                  }`}
-                >
-                  {tr.allGlobalFilters}
-                </button>
-                {contextList.length > 0 && (
-                  <div className="mt-1">
-                    <div className="px-2 py-1 text-[10px] uppercase font-bold text-muted tracking-wider">
-                      {tr.filterCategoryContext}
-                    </div>
-                    {contextList.map((ctx) => (
-                      <button
-                        key={`context:${ctx}`}
-                        type="button"
-                        onClick={() => updatePrefs({ globalFilter: `context:${ctx}`, ctx: undefined })}
-                        className={`w-full rounded-md px-2 py-1 text-left text-xs transition-colors hover:bg-surface-2 truncate ${
-                          activeGlobalFilter === `context:${ctx}` ? "font-bold text-accent bg-accent-soft" : "text-ink"
-                        }`}
-                      >
-                        {ctx}
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {sectionList.length > 0 && (
-                  <div className="mt-1">
-                    <div className="px-2 py-1 text-[10px] uppercase font-bold text-muted tracking-wider">
-                      {tr.filterCategorySection}
-                    </div>
-                    {sectionList.map((sec) => (
-                      <button
-                        key={`section:${sec.id}`}
-                        type="button"
-                        onClick={() => updatePrefs({ globalFilter: `section:${sec.id}`, ctx: undefined })}
-                        className={`w-full rounded-md px-2 py-1 text-left text-xs transition-colors hover:bg-surface-2 truncate ${
-                          activeGlobalFilter === `section:${sec.id}` ? "font-bold text-accent bg-accent-soft" : "text-ink"
-                        }`}
-                      >
-                        {sec.title}
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {tagList.length > 0 && (
-                  <div className="mt-1">
-                    <div className="px-2 py-1 text-[10px] uppercase font-bold text-muted tracking-wider">
-                      {tr.filterCategoryTag}
-                    </div>
-                    {tagList.map((tag) => (
-                      <button
-                        key={`tag:${tag}`}
-                        type="button"
-                        onClick={() => updatePrefs({ globalFilter: `tag:${tag}`, ctx: undefined })}
-                        className={`w-full rounded-md px-2 py-1 text-left text-xs transition-colors hover:bg-surface-2 truncate ${
-                          activeGlobalFilter === `tag:${tag}` ? "font-bold text-accent bg-accent-soft" : "text-ink"
-                        }`}
-                      >
-                        {tag}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
+
+              {filterOpen ? (
+                <FilterModal
+                  locale={locale}
+                  activeGlobalFilter={activeGlobalFilter}
+                  contextList={contextList}
+                  sectionList={sectionList}
+                  tagList={tagList}
+                  statusList={statusList}
+                  onClose={() => setFilterOpen(false)}
+                />
+              ) : null}
             </div>
 
             {/* Search Bar placed directly to the right of the filter button */}

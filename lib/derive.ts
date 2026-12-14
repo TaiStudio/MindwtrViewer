@@ -374,6 +374,9 @@ export function filterByGlobal(tasks: Task[], globalFilter: string | null): Task
   if (category === "tag") {
     return tasks.filter((t) => t.tags.includes(value));
   }
+  if (category === "status") {
+    return tasks.filter((t) => t.status === value);
+  }
   return tasks;
 }
 

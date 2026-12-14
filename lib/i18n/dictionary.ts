@@ -23,6 +23,7 @@ export interface Dictionary {
   filterCategoryContext: string;
   filterCategorySection: string;
   filterCategoryTag: string;
+  filterCategoryStatus: string;
 
   /* references tab */
   refTasks: string;

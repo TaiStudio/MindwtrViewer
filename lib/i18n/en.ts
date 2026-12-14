@@ -22,6 +22,7 @@ const en: Locale = {
     filterCategoryContext: "Contexts",
     filterCategorySection: "Sections",
     filterCategoryTag: "Tags",
+    filterCategoryStatus: "Status",
 
     refTasks: "References",
     refAreas: "Areas",
