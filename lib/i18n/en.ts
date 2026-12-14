@@ -47,7 +47,7 @@ const en: Locale = {
     settings: "Settings",
     settingsTitle: "Preferences & Settings",
     settingsHint: "Configure language, theme, filters and display options.",
-    showReferenceProgress: "Reference progress bars",
+    showProgress: "Progress bars",
     language: "Language",
     theme: "Theme",
     loading: "Loading…",

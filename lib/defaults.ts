@@ -38,7 +38,7 @@ export const DEFAULT_CONFIG: AppConfig = {
       contexts: { hidden: false, label: null },
     },
   },
-  showReferenceProgress: false,
+  showProgress: false,
   /** Deleted tasks stay out of the views unless you ask for them. */
   hideDeleted: true,
   hideArchived: false,
@@ -168,7 +168,7 @@ export function mergeConfig(raw: unknown): AppConfig {
       hideEmpty: bool(references.hideEmpty, DEFAULT_CONFIG.references.hideEmpty),
       groups: groupConfig(references.groups),
     },
-    showReferenceProgress: bool(cfg.showReferenceProgress, DEFAULT_CONFIG.showReferenceProgress),
+    showProgress: bool(cfg.showProgress ?? cfg.showReferenceProgress, DEFAULT_CONFIG.showProgress),
     hideDeleted: bool(cfg.hideDeleted, DEFAULT_CONFIG.hideDeleted),
     hideArchived: bool(cfg.hideArchived, DEFAULT_CONFIG.hideArchived),
   };

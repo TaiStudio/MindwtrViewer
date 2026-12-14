@@ -117,11 +117,13 @@ export function TaskCard({
   task,
   locale,
   compact = false,
+  showProgress = true,
   onOpen,
 }: {
   task: Task;
   locale: ResolvedLocale;
   compact?: boolean;
+  showProgress?: boolean;
   /** Opens the task modal. */
   onOpen?: () => void;
 }) {
@@ -149,10 +151,12 @@ export function TaskCard({
         ))}
       </div>
 
-      <div className="mt-3 flex items-center gap-2">
-        <ProgressBar value={task.progress} tone={tone} />
-        <span className="tnum w-9 shrink-0 text-right text-[11px] text-muted">{pct}%</span>
-      </div>
+      {showProgress ? (
+        <div className="mt-3 flex items-center gap-2">
+          <ProgressBar value={task.progress} tone={tone} />
+          <span className="tnum w-9 shrink-0 text-right text-[11px] text-muted">{pct}%</span>
+        </div>
+      ) : null}
 
       {!compact ? (
         <div className="mt-2 flex items-center justify-between text-[11px] text-muted">

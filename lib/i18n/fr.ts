@@ -46,7 +46,7 @@ const fr: Locale = {
     settings: "Paramètres",
     settingsTitle: "Préférences & Paramètres",
     settingsHint: "Configurez la langue, le thème et les options d'affichage.",
-    showReferenceProgress: "Barres de progression des références",
+    showProgress: "Barres de progression",
     language: "Langue",
     theme: "Thème",
     loading: "Chargement…",

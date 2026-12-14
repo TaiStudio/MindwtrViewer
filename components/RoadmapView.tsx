@@ -23,12 +23,14 @@ export default function RoadmapView({
   tasks,
   locale,
   nowMs,
+  showProgress = true,
   onOpenTask,
 }: {
   tasks: Task[];
   locale: ResolvedLocale;
   /** Current time in ms, taken from the payload so rendering stays pure. */
   nowMs: number;
+  showProgress?: boolean;
   /** Opens the task modal. */
   onOpenTask?: (task: Task) => void;
 }) {
@@ -138,10 +140,14 @@ export default function RoadmapView({
                       </span>
                     </div>
                     <div className="mt-1.5 flex items-center gap-1.5">
-                      <ProgressBar value={lane.avg} tone={tone} height="h-1" />
-                      <span className="tnum text-[10px] text-muted">
-                        {Math.round(lane.avg * 100)}%
-                      </span>
+                      {showProgress ? (
+                        <>
+                          <ProgressBar value={lane.avg} tone={tone} height="h-1" />
+                          <span className="tnum text-[10px] text-muted">
+                            {Math.round(lane.avg * 100)}%
+                          </span>
+                        </>
+                      ) : null}
                     </div>
                     <span className="tnum text-[10px] text-muted">
                       {lane.items.length} {tr.totalTasks}
@@ -186,16 +192,21 @@ export default function RoadmapView({
                               >
                                 <span
                                   className="absolute inset-y-0 left-0 opacity-25 transition-[width] duration-500"
-                                  style={{ width: `${task.progress * 100}%`, background: tone }}
+                                  style={{
+                                    width: showProgress ? `${task.progress * 100}%` : "0%",
+                                    background: tone,
+                                  }}
                                 />
                                 <span
                                   className="absolute inset-0 flex items-center gap-1.5 px-2 text-[11px] font-medium text-ink"
                                   style={{ textShadow: "0 1px 2px var(--c-surface)" }}
                                 >
                                   <span className="truncate">{task.title}</span>
-                                  <span className="tnum ml-auto shrink-0 rounded bg-surface px-1 text-[10px] text-muted">
-                                    {Math.round(task.progress * 100)}%
-                                  </span>
+                                  {showProgress ? (
+                                    <span className="tnum ml-auto shrink-0 rounded bg-surface px-1 text-[10px] text-muted">
+                                      {Math.round(task.progress * 100)}%
+                                    </span>
+                                  ) : null}
                                 </span>
                               </button>
                             </div>

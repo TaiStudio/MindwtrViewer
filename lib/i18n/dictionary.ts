@@ -52,7 +52,7 @@ export interface Dictionary {
   settings: string;
   settingsTitle: string;
   settingsHint: string;
-  showReferenceProgress: string;
+  showProgress: string;
   language: string;
   theme: string;
   loading: string;

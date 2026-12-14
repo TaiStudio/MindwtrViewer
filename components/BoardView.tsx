@@ -8,10 +8,12 @@ import { EmptyState, ProgressBar, TaskCard } from "./ui";
 export default function BoardView({
   tasks,
   locale,
+  showProgress = true,
   onOpenTask,
 }: {
   tasks: Task[];
   locale: ResolvedLocale;
+  showProgress?: boolean;
   /** Opens the task modal. */
   onOpenTask?: (task: Task) => void;
 }) {
@@ -45,10 +47,14 @@ export default function BoardView({
                 </span>
               </div>
               <div className="mt-2 flex items-center gap-2">
-                <ProgressBar value={avg} tone={tone} />
-                <span className="tnum w-9 shrink-0 text-right text-[11px] text-muted">
-                  {Math.round(avg * 100)}%
-                </span>
+                {showProgress ? (
+                  <>
+                    <ProgressBar value={avg} tone={tone} />
+                    <span className="tnum w-9 shrink-0 text-right text-[11px] text-muted">
+                      {Math.round(avg * 100)}%
+                    </span>
+                  </>
+                ) : null}
               </div>
             </header>
 
@@ -59,6 +65,7 @@ export default function BoardView({
                     key={task.id}
                     task={task}
                     locale={locale}
+                    showProgress={showProgress}
                     onOpen={onOpenTask ? () => onOpenTask(task) : undefined}
                   />
                 ))

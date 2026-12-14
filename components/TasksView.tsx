@@ -11,28 +11,23 @@ import { EmptyState, ProgressBar, StatusPill, Tag } from "./ui";
 export default function TasksView({
   tasks,
   locale,
+  showProgress = true,
   onOpenTask,
 }: {
   tasks: Task[];
   locale: ResolvedLocale;
+  showProgress?: boolean;
   /** Opens the task modal. */
   onOpenTask?: (task: Task) => void;
 }) {
   const tr = locale.dict;
   const prefs = usePrefs();
   const query = prefs.searchQuery ?? "";
-  const status = prefs.statusFilter ?? "all";
-  const tag = prefs.tagFilter ?? "all";
-
-  const statuses = useMemo(() => presentStatuses(tasks), [tasks]);
-  const tags = useMemo(() => allTags(tasks), [tasks]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return tasks
       .filter((task) => {
-        if (status !== "all" && task.status !== status) return false;
-        if (tag !== "all" && !task.tags.includes(tag)) return false;
         if (!q) return true;
         return (
           task.title.toLowerCase().includes(q) ||
@@ -41,9 +36,9 @@ export default function TasksView({
         );
       })
       .sort(compareTasksInList);
-  }, [tasks, query, status, tag]);
+  }, [tasks, query]);
 
-  const hasFilters = query !== "" || status !== "all" || tag !== "all";
+  const hasFilters = query !== "";
 
   if (!tasks.length) {
     return <EmptyState title={tr.noTasks} hint={tr.noTasksHint} />;
@@ -60,8 +55,6 @@ export default function TasksView({
             onClick={() =>
               updatePrefs({
                 searchQuery: "",
-                statusFilter: "all",
-                tagFilter: "all",
               })
             }
             className="rounded-lg border border-line px-3 py-1.5 transition-colors hover:bg-surface-2 hover:text-ink"
@@ -111,15 +104,19 @@ export default function TasksView({
                   </span>
                 </span>
 
-                <span className="hidden w-32 shrink-0 sm:block">
-                  <ProgressBar
-                    value={task.progress}
-                    tone={task.progress >= 1 ? "var(--c-success)" : "var(--c-accent)"}
-                  />
-                </span>
-                <span className="tnum w-10 shrink-0 text-right text-xs text-muted">
-                  {Math.round(task.progress * 100)}%
-                </span>
+                {showProgress ? (
+                  <>
+                    <span className="hidden w-32 shrink-0 sm:block">
+                      <ProgressBar
+                        value={task.progress}
+                        tone={task.progress >= 1 ? "var(--c-success)" : "var(--c-accent)"}
+                      />
+                    </span>
+                    <span className="tnum w-10 shrink-0 text-right text-xs text-muted">
+                      {Math.round(task.progress * 100)}%
+                    </span>
+                  </>
+                ) : null}
                 <span className="hidden shrink-0 md:block">
                   <StatusPill status={task.status} locale={locale} />
                 </span>

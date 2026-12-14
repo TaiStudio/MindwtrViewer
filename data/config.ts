@@ -42,7 +42,7 @@ const config: UserConfig = {
       contexts: { hidden: false, label: null },
     },
   },
-  showReferenceProgress: false,
+  showProgress: false,
   hideDeleted: true,
   hideArchived: false,
 };

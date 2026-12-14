@@ -15,11 +15,13 @@ export default function TaskModal({
   task,
   locale,
   projectTitle,
+  showProgress = true,
   onClose,
 }: {
   task: Task;
   locale: ResolvedLocale;
   projectTitle?: string | null;
+  showProgress?: boolean;
   onClose: () => void;
 }) {
   const tr = locale.dict;
@@ -76,18 +78,20 @@ export default function TaskModal({
         </header>
 
         {/* progress */}
-        <div className="flex items-center gap-3 px-4 pt-4 sm:px-5">
-          <ProgressBar
-            value={task.progress}
-            tone={task.progress >= 1 ? "var(--c-success)" : "var(--c-accent)"}
-          />
-          <span className="tnum w-10 shrink-0 text-right text-xs text-muted">{pct}%</span>
-          <span className="tnum shrink-0 text-[11px] text-muted">
-            {task.checklist.length
-              ? `${task.checklist.filter((c) => c.completed).length}/${task.checklist.length}`
-              : ""}
-          </span>
-        </div>
+        {showProgress ? (
+          <div className="flex items-center gap-3 px-4 pt-4 sm:px-5">
+            <ProgressBar
+              value={task.progress}
+              tone={task.progress >= 1 ? "var(--c-success)" : "var(--c-accent)"}
+            />
+            <span className="tnum w-10 shrink-0 text-right text-xs text-muted">{pct}%</span>
+            <span className="tnum shrink-0 text-[11px] text-muted">
+              {task.checklist.length
+                ? `${task.checklist.filter((c) => c.completed).length}/${task.checklist.length}`
+                : ""}
+            </span>
+          </div>
+        ) : null}
 
         <div className="max-h-[calc(100dvh-14rem)] overflow-y-auto p-4 sm:p-5">
           <TaskDetail task={task} locale={locale} projectTitle={projectTitle} />

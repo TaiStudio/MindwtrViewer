@@ -83,6 +83,7 @@ export default function Viewer({ initialData }: { initialData: DataSet }) {
   }, [load, refreshMs]);
 
   const config: AppConfig | undefined = data?.config;
+  const showProgress = config?.showProgress ?? true;
 
   // Languages and themes come from the server, which discovers them on disk.
   const locales = useMemo(() => data?.locales ?? [], [data]);
@@ -179,48 +180,94 @@ export default function Viewer({ initialData }: { initialData: DataSet }) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Global Filter button to the left of the search bar */}
-            <select
-              value={activeGlobalFilter ?? ""}
-              onChange={(e) => updatePrefs({ globalFilter: e.target.value || undefined, ctx: undefined })}
-              title={tr.globalFilter}
-              className={`rounded-lg border px-2.5 py-1.5 text-xs outline-none focus:border-accent ${
-                activeGlobalFilter
-                  ? "border-accent bg-accent-soft text-ink"
-                  : "border-line bg-surface text-ink"
-              }`}
-            >
-              <option value="">{tr.allGlobalFilters}</option>
-              {contextList.length > 0 && (
-                <optgroup label={tr.filterCategoryContext}>
-                  {contextList.map((ctx) => (
-                    <option key={`context:${ctx}`} value={`context:${ctx}`}>
-                      {ctx}
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-              {sectionList.length > 0 && (
-                <optgroup label={tr.filterCategorySection}>
-                  {sectionList.map((sec) => (
-                    <option key={`section:${sec.id}`} value={`section:${sec.id}`}>
-                      {sec.title}
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-              {tagList.length > 0 && (
-                <optgroup label={tr.filterCategoryTag}>
-                  {tagList.map((tag) => (
-                    <option key={`tag:${tag}`} value={`tag:${tag}`}>
-                      {tag}
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-            </select>
+            {/* Filter button directly to the left of the search bar, with a filter dropdown menu containing context, section, tag categories */}
+            <div className="relative group">
+              <button
+                type="button"
+                className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition-colors ${
+                  activeGlobalFilter
+                    ? "border-accent bg-accent-soft text-ink"
+                    : "border-line bg-surface text-ink hover:border-accent"
+                }`}
+                title={tr.globalFilter}
+              >
+                <span>⚙</span> {/* Or filter icon */}
+                <span>{activeGlobalFilter ? activeGlobalFilter.split(":")[1] || activeGlobalFilter : (tr.globalFilter || "Filter")}</span>
+              </button>
+              <div className="absolute right-0 mt-1 hidden w-56 rounded-xl border border-line bg-surface p-2 shadow-lg group-hover:block z-50">
+                <div className="mb-1 px-2 py-1 text-[11px] font-semibold text-muted">
+                  {tr.globalFilter || "Filter Category"}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => updatePrefs({ globalFilter: undefined, ctx: undefined })}
+                  className={`w-full rounded-md px-2 py-1.5 text-left text-xs transition-colors hover:bg-surface-2 ${
+                    !activeGlobalFilter ? "font-bold text-accent" : "text-ink"
+                  }`}
+                >
+                  {tr.allGlobalFilters}
+                </button>
+                {contextList.length > 0 && (
+                  <div className="mt-1">
+                    <div className="px-2 py-1 text-[10px] uppercase font-bold text-muted tracking-wider">
+                      {tr.filterCategoryContext}
+                    </div>
+                    {contextList.map((ctx) => (
+                      <button
+                        key={`context:${ctx}`}
+                        type="button"
+                        onClick={() => updatePrefs({ globalFilter: `context:${ctx}`, ctx: undefined })}
+                        className={`w-full rounded-md px-2 py-1 text-left text-xs transition-colors hover:bg-surface-2 truncate ${
+                          activeGlobalFilter === `context:${ctx}` ? "font-bold text-accent bg-accent-soft" : "text-ink"
+                        }`}
+                      >
+                        {ctx}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {sectionList.length > 0 && (
+                  <div className="mt-1">
+                    <div className="px-2 py-1 text-[10px] uppercase font-bold text-muted tracking-wider">
+                      {tr.filterCategorySection}
+                    </div>
+                    {sectionList.map((sec) => (
+                      <button
+                        key={`section:${sec.id}`}
+                        type="button"
+                        onClick={() => updatePrefs({ globalFilter: `section:${sec.id}`, ctx: undefined })}
+                        className={`w-full rounded-md px-2 py-1 text-left text-xs transition-colors hover:bg-surface-2 truncate ${
+                          activeGlobalFilter === `section:${sec.id}` ? "font-bold text-accent bg-accent-soft" : "text-ink"
+                        }`}
+                      >
+                        {sec.title}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {tagList.length > 0 && (
+                  <div className="mt-1">
+                    <div className="px-2 py-1 text-[10px] uppercase font-bold text-muted tracking-wider">
+                      {tr.filterCategoryTag}
+                    </div>
+                    {tagList.map((tag) => (
+                      <button
+                        key={`tag:${tag}`}
+                        type="button"
+                        onClick={() => updatePrefs({ globalFilter: `tag:${tag}`, ctx: undefined })}
+                        className={`w-full rounded-md px-2 py-1 text-left text-xs transition-colors hover:bg-surface-2 truncate ${
+                          activeGlobalFilter === `tag:${tag}` ? "font-bold text-accent bg-accent-soft" : "text-ink"
+                        }`}
+                      >
+                        {tag}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
 
-            {/* Search Bar placed directly to the left of the settings button */}
+            {/* Search Bar placed directly to the right of the filter button */}
             <div className="relative">
               <input
                 type="text"
@@ -324,13 +371,14 @@ export default function Viewer({ initialData }: { initialData: DataSet }) {
         ) : null}
 
         {view === "board" ? (
-          <BoardView tasks={tasks} locale={locale} onOpenTask={openTask} />
+          <BoardView tasks={tasks} locale={locale} showProgress={showProgress} onOpenTask={openTask} />
         ) : null}
         {view === "calendar" ? (
           <CalendarView
             tasks={tasks}
             locale={locale}
             defaultField={config?.calendar.dateField ?? "updatedAt"}
+            showProgress={showProgress}
             onOpenTask={openTask}
           />
         ) : null}
@@ -339,10 +387,11 @@ export default function Viewer({ initialData }: { initialData: DataSet }) {
             tasks={tasks}
             locale={locale}
             nowMs={Number.isNaN(nowMs) ? 0 : nowMs}
+            showProgress={showProgress}
             onOpenTask={openTask}
           />
         ) : null}
-        {view === "tasks" ? <TasksView tasks={tasks} locale={locale} onOpenTask={openTask} /> : null}
+        {view === "tasks" ? <TasksView tasks={tasks} locale={locale} showProgress={showProgress} onOpenTask={openTask} /> : null}
         {view === "references" ? (
           <ReferencesView
             tasks={tasks}
@@ -352,7 +401,7 @@ export default function Viewer({ initialData }: { initialData: DataSet }) {
             locale={locale}
             activeContext={null}
             onSelectContext={() => {}}
-            showProgress={config?.showReferenceProgress ?? true}
+            showProgress={showProgress}
             onOpenTask={openTask}
           />
         ) : null}
@@ -371,6 +420,7 @@ export default function Viewer({ initialData }: { initialData: DataSet }) {
         <TaskModal
           task={selectedTask}
           locale={locale}
+          showProgress={showProgress}
           projectTitle={
             selectedTask.projectId
               ? (references.projects.find((p) => p.id === selectedTask.projectId)?.title ?? null)

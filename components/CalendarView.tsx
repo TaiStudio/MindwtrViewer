@@ -19,11 +19,13 @@ export default function CalendarView({
   tasks,
   locale,
   defaultField,
+  showProgress = true,
   onOpenTask,
 }: {
   tasks: Task[];
   locale: ResolvedLocale;
   defaultField: DateField;
+  showProgress?: boolean;
   /** Opens the task modal. */
   onOpenTask?: (task: Task) => void;
 }) {
@@ -217,10 +219,14 @@ export default function CalendarView({
                   <StatusPill status={task.status} locale={locale} />
                 </div>
                 <div className="mt-2 flex items-center gap-2">
-                  <ProgressBar value={task.progress} />
-                  <span className="tnum w-9 shrink-0 text-right text-[11px] text-muted">
-                    {Math.round(task.progress * 100)}%
-                  </span>
+                  {showProgress ? (
+                    <>
+                      <ProgressBar value={task.progress} />
+                      <span className="tnum w-9 shrink-0 text-right text-[11px] text-muted">
+                        {Math.round(task.progress * 100)}%
+                      </span>
+                    </>
+                  ) : null}
                   <button
                     type="button"
                     onClick={() => onOpenTask?.(task)}
