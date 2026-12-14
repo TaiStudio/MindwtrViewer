@@ -27,6 +27,33 @@ export default function SettingsModal({
   const tr = locale.dict;
   const menuRef = useRef<HTMLDivElement>(null);
   const firstFocusableRef = useRef<HTMLButtonElement>(null);
+  const [coords, setCoords] = useState<{ top: number; right: number } | null>(null);
+
+  // Position relative to the settings button if possible, or fallback
+  useEffect(() => {
+    function updatePosition() {
+      const btn = document.querySelector('[aria-label="' + tr.settings + '"][aria-haspopup="dialog"]') || document.querySelector('button[aria-haspopup="dialog"]');
+      if (btn) {
+        const rect = btn.getBoundingClientRect();
+        setCoords({
+          top: rect.bottom + 8,
+          right: Math.max(16, window.innerWidth - rect.right),
+        });
+      } else {
+        setCoords({
+          top: 70,
+          right: 24,
+        });
+      }
+    }
+    updatePosition();
+    window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", updatePosition, true);
+    return () => {
+      window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", updatePosition, true);
+    };
+  }, [tr.settings]);
 
   // Focus management: focus the first interactive element or modal container upon mount
   useEffect(() => {
@@ -79,12 +106,15 @@ export default function SettingsModal({
     };
   }, [onClose]);
 
+  const style = coords ? { top: `${coords.top}px`, right: `${coords.right}px` } : { top: '70px', right: '24px' };
+
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label={tr.settings}
-      className="absolute right-0 top-full mt-2 z-[100] w-80 sm:w-96 max-w-[calc(100vw-2rem)] rounded-2xl border border-line bg-surface p-4 shadow-2xl animate-in fade-in zoom-in-95 duration-150"
+      style={style}
+      className="fixed z-[99999] w-80 sm:w-96 max-w-[calc(100vw-2rem)] rounded-2xl border border-line bg-surface p-4 shadow-2xl animate-in fade-in zoom-in-95 duration-150"
       ref={menuRef}
     >
       <div className="flex items-center justify-between pb-3 border-b border-line mb-3">
