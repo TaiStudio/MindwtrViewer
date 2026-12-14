@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 
-import { addMonths, dayKey, monthGrid, sameDay } from "@lib/derive";
+import { addMonths, dayKey, monthGrid, sameDay, showTaskProgress } from "@lib/derive";
 import {
   formatDate,
   formatMonth,
@@ -20,12 +20,15 @@ export default function CalendarView({
   locale,
   defaultField,
   showProgress = true,
+  showReferenceProgress = true,
   onOpenTask,
 }: {
   tasks: Task[];
   locale: ResolvedLocale;
   defaultField: DateField;
   showProgress?: boolean;
+  /** Also draw bars on tasks with status `reference`. */
+  showReferenceProgress?: boolean;
   /** Opens the task modal. */
   onOpenTask?: (task: Task) => void;
 }) {
@@ -219,7 +222,7 @@ export default function CalendarView({
                   <StatusPill status={task.status} locale={locale} />
                 </div>
                 <div className="mt-2 flex items-center gap-2">
-                  {showProgress ? (
+                  {showTaskProgress(task, showProgress, showReferenceProgress) ? (
                     <>
                       <ProgressBar value={task.progress} />
                       <span className="tnum w-9 shrink-0 text-right text-[11px] text-muted">

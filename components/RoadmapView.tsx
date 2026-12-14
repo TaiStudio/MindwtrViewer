@@ -7,6 +7,8 @@ import {
   statusToneVar,
   tasksInStatus,
   groupProgress,
+  showGroupProgress,
+  showTaskProgress,
 } from "@lib/derive";
 import { formatDate, statusLabel, type ResolvedLocale } from "@lib/i18n";
 import type { Task } from "@lib/types";
@@ -24,6 +26,7 @@ export default function RoadmapView({
   locale,
   nowMs,
   showProgress = true,
+  showReferenceProgress = true,
   onOpenTask,
 }: {
   tasks: Task[];
@@ -31,6 +34,8 @@ export default function RoadmapView({
   /** Current time in ms, taken from the payload so rendering stays pure. */
   nowMs: number;
   showProgress?: boolean;
+  /** Also draw bars on tasks with status `reference`. */
+  showReferenceProgress?: boolean;
   /** Opens the task modal. */
   onOpenTask?: (task: Task) => void;
 }) {
@@ -140,7 +145,7 @@ export default function RoadmapView({
                       </span>
                     </div>
                     <div className="mt-1.5 flex items-center gap-1.5">
-                      {showProgress ? (
+                      {showGroupProgress(lane.items, showProgress, showReferenceProgress) ? (
                         <>
                           <ProgressBar value={lane.avg} tone={tone} height="h-1" />
                           <span className="tnum text-[10px] text-muted">
@@ -169,6 +174,11 @@ export default function RoadmapView({
                           const rawLeft = pctOf(task.createdAt);
                           const rawRight = pctOf(task.updatedAt);
                           const width = Math.max(rawRight - rawLeft, 0.5);
+                          const showBar = showTaskProgress(
+                            task,
+                            showProgress,
+                            showReferenceProgress,
+                          );
                           // keep the bar inside the track
                           const left = Math.min(rawLeft, Math.max(0, 100 - width));
                           return (
@@ -193,7 +203,7 @@ export default function RoadmapView({
                                 <span
                                   className="absolute inset-y-0 left-0 opacity-25 transition-[width] duration-500"
                                   style={{
-                                    width: showProgress ? `${task.progress * 100}%` : "0%",
+                                    width: showBar ? `${task.progress * 100}%` : "0%",
                                     background: tone,
                                   }}
                                 />
@@ -202,7 +212,7 @@ export default function RoadmapView({
                                   style={{ textShadow: "0 1px 2px var(--c-surface)" }}
                                 >
                                   <span className="truncate">{task.title}</span>
-                                  {showProgress ? (
+                                  {showBar ? (
                                     <span className="tnum ml-auto shrink-0 rounded bg-surface px-1 text-[10px] text-muted">
                                       {Math.round(task.progress * 100)}%
                                     </span>

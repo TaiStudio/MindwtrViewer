@@ -4,7 +4,7 @@
 
 import { useState, type ReactNode } from "react";
 
-import { attachmentHref, formatBytes, isImageHref, isPdfHref, statusToneVar } from "@lib/derive";
+import { attachmentHref, formatBytes, isImageHref, isPdfHref, showTaskProgress, statusToneVar } from "@lib/derive";
 import { fmt, formatDate, statusLabel, type ResolvedLocale } from "@lib/i18n";
 import type { Task } from "@lib/types";
 import Markdown from "./Markdown";
@@ -118,18 +118,22 @@ export function TaskCard({
   locale,
   compact = false,
   showProgress = true,
+  showReferenceProgress = true,
   onOpen,
 }: {
   task: Task;
   locale: ResolvedLocale;
   compact?: boolean;
   showProgress?: boolean;
+  /** Also draw the bar on tasks with status `reference`. */
+  showReferenceProgress?: boolean;
   /** Opens the task modal. */
   onOpen?: () => void;
 }) {
   const tr = locale.dict;
   const tone = statusToneVar(task.status);
   const pct = Math.round(task.progress * 100);
+  const showBar = showTaskProgress(task, showProgress, showReferenceProgress);
 
   const inner = (
     <>
@@ -151,7 +155,7 @@ export function TaskCard({
         ))}
       </div>
 
-      {showProgress ? (
+      {showBar ? (
         <div className="mt-3 flex items-center gap-2">
           <ProgressBar value={task.progress} tone={tone} />
           <span className="tnum w-9 shrink-0 text-right text-[11px] text-muted">{pct}%</span>

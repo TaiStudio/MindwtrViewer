@@ -38,7 +38,10 @@ export const DEFAULT_CONFIG: AppConfig = {
       contexts: { hidden: false, label: null },
     },
   },
-  showProgress: false,
+  /** Master switch: a bar on every task, in every tab. */
+  showProgress: true,
+  /** Adds reference tasks (`status: "reference"`) and the References tab. */
+  showReferenceProgress: false,
   /** Deleted tasks stay out of the views unless you ask for them. */
   hideDeleted: true,
   hideArchived: false,
@@ -168,7 +171,14 @@ export function mergeConfig(raw: unknown): AppConfig {
       hideEmpty: bool(references.hideEmpty, DEFAULT_CONFIG.references.hideEmpty),
       groups: groupConfig(references.groups),
     },
-    showProgress: bool(cfg.showProgress ?? cfg.showReferenceProgress, DEFAULT_CONFIG.showProgress),
+    // `showProgress` is the master switch; `showReferenceProgress` only adds
+    // reference tasks (and the References tab) on top of it. Each key falls
+    // back to its own default — the second one used to alias the first.
+    showProgress: bool(cfg.showProgress, DEFAULT_CONFIG.showProgress),
+    showReferenceProgress: bool(
+      cfg.showReferenceProgress,
+      DEFAULT_CONFIG.showReferenceProgress,
+    ),
     hideDeleted: bool(cfg.hideDeleted, DEFAULT_CONFIG.hideDeleted),
     hideArchived: bool(cfg.hideArchived, DEFAULT_CONFIG.hideArchived),
   };

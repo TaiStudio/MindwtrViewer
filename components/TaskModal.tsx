@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 
+import { showTaskProgress } from "@lib/derive";
 import type { ResolvedLocale } from "@lib/i18n";
 import type { Task } from "@lib/types";
 import { ProgressBar, StatusPill, Tag, TaskDetail } from "./ui";
@@ -16,12 +17,15 @@ export default function TaskModal({
   locale,
   projectTitle,
   showProgress = true,
+  showReferenceProgress = true,
   onClose,
 }: {
   task: Task;
   locale: ResolvedLocale;
   projectTitle?: string | null;
   showProgress?: boolean;
+  /** Also draw the bar on tasks with status `reference`. */
+  showReferenceProgress?: boolean;
   onClose: () => void;
 }) {
   const tr = locale.dict;
@@ -78,7 +82,7 @@ export default function TaskModal({
         </header>
 
         {/* progress */}
-        {showProgress ? (
+        {showTaskProgress(task, showProgress, showReferenceProgress) ? (
           <div className="flex items-center gap-3 px-4 pt-4 sm:px-5">
             <ProgressBar
               value={task.progress}

@@ -1,6 +1,6 @@
 "use client";
 
-import { presentStatuses, statusToneVar, tasksInStatus, groupProgress } from "@lib/derive";
+import { presentStatuses, statusToneVar, tasksInStatus, groupProgress, showGroupProgress } from "@lib/derive";
 import { statusLabel, type ResolvedLocale } from "@lib/i18n";
 import type { Task } from "@lib/types";
 import { EmptyState, ProgressBar, TaskCard } from "./ui";
@@ -9,11 +9,14 @@ export default function BoardView({
   tasks,
   locale,
   showProgress = true,
+  showReferenceProgress = true,
   onOpenTask,
 }: {
   tasks: Task[];
   locale: ResolvedLocale;
   showProgress?: boolean;
+  /** Also draw bars on tasks with status `reference`. */
+  showReferenceProgress?: boolean;
   /** Opens the task modal. */
   onOpenTask?: (task: Task) => void;
 }) {
@@ -47,7 +50,7 @@ export default function BoardView({
                 </span>
               </div>
               <div className="mt-2 flex items-center gap-2">
-                {showProgress ? (
+                {showGroupProgress(items, showProgress, showReferenceProgress) ? (
                   <>
                     <ProgressBar value={avg} tone={tone} />
                     <span className="tnum w-9 shrink-0 text-right text-[11px] text-muted">
@@ -66,6 +69,7 @@ export default function BoardView({
                     task={task}
                     locale={locale}
                     showProgress={showProgress}
+                    showReferenceProgress={showReferenceProgress}
                     onOpen={onOpenTask ? () => onOpenTask(task) : undefined}
                   />
                 ))

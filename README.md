@@ -75,6 +75,8 @@ const config: UserConfig = {
     },
   },
 
+  showProgress: true,                    // master switch: a bar on every task, every tab
+  showReferenceProgress: false,          // + reference tasks and the References tab
   hideDeleted: true,                     // hide tasks with deletedAt (default)
   hideArchived: false,                   // hide tasks with archivedAt
 };
@@ -89,6 +91,7 @@ export default config;
 - The language and theme chosen in the UI are remembered in the browser (`localStorage`) and override `config.ts`.
 - `label` accepts a **fixed string** (`"…"`) or a **per-language map** (`{ fr: "…", en: "…" }`); `null` keeps the translated label from the language files.
 - **SEO** (`seo` block): `title`/`description` accept the same string-or-map form (resolved with `language`); `url` sets `metadataBase`, the canonical URL and `og:url`; `image` feeds Open Graph and Twitter cards; `noindex: true` adds `<meta name="robots" content="noindex, nofollow">`. Omitted fields keep the defaults, and every tag is re-read on each request — no rebuild.
+- **Progress bars** (`showProgress: true`, the master switch): a bar + percentage on **every task** of the board, calendar, roadmap and tasks tabs, and in the task modal. Tasks with the status `reference` are left out — as is the References tab — until you set `showReferenceProgress: true`.
 
 ### Example: rename + hide
 

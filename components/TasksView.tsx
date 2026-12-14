@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 
-import { allTags, compareTasksInList, presentStatuses } from "@lib/derive";
+import { allTags, compareTasksInList, presentStatuses, showTaskProgress } from "@lib/derive";
 import { fmt, formatDate, statusLabel, type ResolvedLocale } from "@lib/i18n";
 import { updatePrefs, usePrefs } from "@lib/prefs";
 import type { Task } from "@lib/types";
@@ -12,11 +12,14 @@ export default function TasksView({
   tasks,
   locale,
   showProgress = true,
+  showReferenceProgress = true,
   onOpenTask,
 }: {
   tasks: Task[];
   locale: ResolvedLocale;
   showProgress?: boolean;
+  /** Also draw bars on tasks with status `reference`. */
+  showReferenceProgress?: boolean;
   /** Opens the task modal. */
   onOpenTask?: (task: Task) => void;
 }) {
@@ -104,7 +107,7 @@ export default function TasksView({
                   </span>
                 </span>
 
-                {showProgress ? (
+                {showTaskProgress(task, showProgress, showReferenceProgress) ? (
                   <>
                     <span className="hidden w-32 shrink-0 sm:block">
                       <ProgressBar

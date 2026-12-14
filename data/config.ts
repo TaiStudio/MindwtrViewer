@@ -42,7 +42,10 @@ const config: UserConfig = {
       contexts: { hidden: false, label: null },
     },
   },
-  showProgress: false,
+  /** Master switch: a progress bar on every task, in every tab. */
+  showProgress: true,
+  /** Adds the bars on tasks with status `reference` + in the References tab. */
+  showReferenceProgress: false,
   hideDeleted: true,
   hideArchived: false,
 };

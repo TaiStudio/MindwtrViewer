@@ -291,8 +291,16 @@ export interface AppConfig {
   seo: SeoConfig;
   /** Presentation of the "Références" tab — see `ReferencesConfig`. */
   references: ReferencesConfig;
-  /** Show progress bars on cards and views (default: true). */
+  /**
+   * Master switch: a progress bar on **every** task, in every tab (board,
+   * calendar, roadmap, tasks) and in the task modal — default: `true`.
+   */
   showProgress: boolean;
+  /**
+   * Adds the bars on tasks with status `reference`, and inside the
+   * References tab — default: `false`.
+   */
+  showReferenceProgress: boolean;
   /** Hide tasks carrying `deletedAt` (default: show them, as before). */
   hideDeleted: boolean;
   /** Hide tasks carrying `archivedAt`. */

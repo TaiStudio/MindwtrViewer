@@ -335,6 +335,35 @@ export function groupProgress(tasks: Task[]): number {
   return tasks.reduce((s, t) => s + t.progress, 0) / tasks.length;
 }
 
+/**
+ * Whether a task draws its progress bar. `showProgress` is the master switch;
+ * tasks with status `reference` are left out unless `showReferenceProgress`
+ * (data/config.ts) allows them.
+ */
+export function showTaskProgress(
+  task: Pick<Task, "status">,
+  showProgress: boolean,
+  showReferenceProgress: boolean,
+): boolean {
+  if (!showProgress) return false;
+  return task.status !== "reference" || showReferenceProgress;
+}
+
+/**
+ * Same rule for an aggregate bar (board column, roadmap lane): it follows its
+ * tasks, so a group made only of reference tasks has no bar either. An empty
+ * group keeps its 0% bar.
+ */
+export function showGroupProgress(
+  tasks: readonly Pick<Task, "status">[],
+  showProgress: boolean,
+  showReferenceProgress: boolean,
+): boolean {
+  if (!showProgress) return false;
+  if (!tasks.length) return true;
+  return showReferenceProgress || tasks.some((t) => t.status !== "reference");
+}
+
 export function allTags(tasks: Task[]): string[] {
   const set = new Set<string>();
   for (const t of tasks) for (const tag of t.tags) set.add(tag);

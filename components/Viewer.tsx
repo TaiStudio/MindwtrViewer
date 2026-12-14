@@ -84,7 +84,10 @@ export default function Viewer({ initialData }: { initialData: DataSet }) {
   }, [load, refreshMs]);
 
   const config: AppConfig | undefined = data?.config;
+  // Progress bars: on every task of every tab, except those with status
+  // `reference` (and the References tab) unless data/config.ts says otherwise.
   const showProgress = config?.showProgress ?? true;
+  const showReferenceProgress = config?.showReferenceProgress ?? false;
 
   // Languages and themes come from the server, which discovers them on disk.
   const locales = useMemo(() => data?.locales ?? [], [data]);
@@ -320,7 +323,13 @@ export default function Viewer({ initialData }: { initialData: DataSet }) {
         ) : null}
 
         {view === "board" ? (
-          <BoardView tasks={tasks} locale={locale} showProgress={showProgress} onOpenTask={openTask} />
+          <BoardView
+            tasks={tasks}
+            locale={locale}
+            showProgress={showProgress}
+            showReferenceProgress={showReferenceProgress}
+            onOpenTask={openTask}
+          />
         ) : null}
         {view === "calendar" ? (
           <CalendarView
@@ -328,6 +337,7 @@ export default function Viewer({ initialData }: { initialData: DataSet }) {
             locale={locale}
             defaultField={config?.calendar.dateField ?? "updatedAt"}
             showProgress={showProgress}
+            showReferenceProgress={showReferenceProgress}
             onOpenTask={openTask}
           />
         ) : null}
@@ -337,10 +347,19 @@ export default function Viewer({ initialData }: { initialData: DataSet }) {
             locale={locale}
             nowMs={Number.isNaN(nowMs) ? 0 : nowMs}
             showProgress={showProgress}
+            showReferenceProgress={showReferenceProgress}
             onOpenTask={openTask}
           />
         ) : null}
-        {view === "tasks" ? <TasksView tasks={tasks} locale={locale} showProgress={showProgress} onOpenTask={openTask} /> : null}
+        {view === "tasks" ? (
+          <TasksView
+            tasks={tasks}
+            locale={locale}
+            showProgress={showProgress}
+            showReferenceProgress={showReferenceProgress}
+            onOpenTask={openTask}
+          />
+        ) : null}
         {view === "references" ? (
           <ReferencesView
             tasks={tasks}
@@ -350,7 +369,7 @@ export default function Viewer({ initialData }: { initialData: DataSet }) {
             locale={locale}
             activeContext={null}
             onSelectContext={() => {}}
-            showProgress={showProgress}
+            showProgress={showProgress && showReferenceProgress}
             onOpenTask={openTask}
           />
         ) : null}
@@ -370,6 +389,7 @@ export default function Viewer({ initialData }: { initialData: DataSet }) {
           task={selectedTask}
           locale={locale}
           showProgress={showProgress}
+          showReferenceProgress={showReferenceProgress}
           projectTitle={
             selectedTask.projectId
               ? (references.projects.find((p) => p.id === selectedTask.projectId)?.title ?? null)

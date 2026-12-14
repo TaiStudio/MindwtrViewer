@@ -73,6 +73,8 @@ const config: UserConfig = {
     },
   },
 
+  showProgress: true,                    // maître : une barre sur chaque tâche, chaque onglet
+  showReferenceProgress: false,          // + tâches de référence et onglet Références
   hideDeleted: true,                     // masquer les tâches avec deletedAt (défaut)
   hideArchived: false,                   // masquer les tâches avec archivedAt
 };
@@ -87,6 +89,7 @@ export default config;
 - La langue et le thème choisis dans l'interface sont mémorisés dans le navigateur (`localStorage`) et priment sur `config.ts`.
 - `label` accepte une **chaîne fixe** (`"…"`) ou une **carte par langue** (`{ fr: "…", en: "…" }`) ; `null` garde le libellé traduit des fichiers de langue.
 - **SEO** (bloc `seo`) : `title`/`description` acceptent la même forme chaîne-ou-carte (résolue avec `language`) ; `url` renseigne `metadataBase`, l'URL canonique et `og:url` ; `image` alimente Open Graph et Twitter ; `noindex: true` ajoute `<meta name="robots" content="noindex, nofollow">`. Les champs omis gardent les défauts, et chaque balise est relue à chaque requête — sans rebuild.
+- **Barres de progression** (`showProgress: true`, interrupteur maître) : une barre + un pourcentage sur **chaque tâche** des onglets tableau, calendrier, roadmap et tâches, ainsi que dans la modale de tâche. Les tâches au statut `reference` en sont exclues — tout comme l'onglet Références — jusqu'à ce que vous passiez `showReferenceProgress: true`.
 
 ### Exemple : renommer + masquer
 
